@@ -321,3 +321,27 @@ test('Tense Lab grammar forms cover subject agreement and advanced analysis',asy
  expect(g.analyse('play',2).find(q=>q.id.endsWith('went-time')).answer).toBe('Past');
  expect(g.analyse('play',2).find(q=>q.id.endsWith('-went')).answer).toBe('Simple');
 });
+
+test('Question Mastery engine and independent baseline', async ({page}) => {
+ const {engine:E}=await import('../question-mastery/engine.mjs');
+ for(const s of E.skills)for(let i=1;i<40;i++)for(let f=0;f<6;f++){const q=E.question(s.id,i,f);expect(E.mark(q,q.answer),q.prompt).toBe(true);}
+ await page.goto('http://127.0.0.1:4173/question-mastery/');
+ await expect(page.getByRole('heading',{name:'Question Mastery Lab'})).toBeVisible();
+ await page.locator('#filter').selectOption('round100');
+ await page.getByRole('button',{name:'Cold diagnostic'}).click();
+ await expect(page.getByText('ANSWER THE QUESTION',{exact:true})).toBeVisible();
+ for(let i=0;i<4;i++)await page.getByRole('button',{name:'I don’t know'}).click();
+ await expect(page.getByRole('heading',{name:'Look at your evidence'})).toBeVisible();
+ const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('beyond100.question-mastery.v1')));
+ expect(saved.rows).toHaveLength(4);expect(saved.rows.every(r=>!r.correct&&r.independent)).toBeTruthy();
+ await page.getByRole('button',{name:'Back to lab'}).click();
+ await page.getByRole('button',{name:'Guided practice'}).click();
+ await expect(page.getByText('UNDERSTAND WITHOUT CALCULATING',{exact:true})).toBeVisible();
+ await page.locator('[data-action="plan"]').first().click();
+ await page.getByRole('button',{name:'I don’t know'}).click();
+ await expect(page.getByText('READ AGAIN — TRY THE SAME QUESTION',{exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'I don’t know'}).click();
+ await expect(page.getByText('CHECK THE UNDERLYING KNOWLEDGE',{exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'I don’t know'}).click();
+ await expect(page.getByText('First answer not correct',{exact:true})).toBeVisible();
+});

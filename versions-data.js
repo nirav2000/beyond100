@@ -1,13 +1,14 @@
 window.BEYOND100_RELEASES = {
-  currentVersion: '0.14.0',
+  currentVersion: '0.15.0',
   repository: 'nirav2000/beyond100',
   releases: [
+    { version: '0.15.0', date: '2026-12-07', title: 'Question Mastery Lab', ref: 'main', status: 'current', summary: 'Train question processing, distinguish first attempts from supported retries, and measure delayed independent application.', areas: [{id:'question-processing', title:'Action, target, condition, format',kind:'curriculum',summary:'Mixed generated questions and explicit question interpretation.'},{id:'question-diagnosis',title:'Cold baseline and guided error diagnosis',kind:'assessment',summary:'First answer, reread, knowledge probe, parent classification and independent assessment.'},{id:'question-retention',title:'Adaptive spaced reviews and evidence',kind:'data',summary:'Day 1/3/7/14/30 checks, local evidence and optional authenticated Firebase sync.'}] },
     {
       version: '0.14.0',
       date: '2026-11-25',
       title: 'Grammar Workshop · Explore, analyse and construct',
-      ref: 'main',
-      status: 'current',
+      ref: '42a08b373264a6e61cdde8b84a5f4884ed7535e2',
+      status: 'archive',
       summary: 'Adds a person-aware grammar explorer inspired by the French grammar diagrams, sentence deconstruction, progressive sentence construction and delayed recall.',
       areas: [
         { id: 'grammar-explorer', title: 'Interactive grammar explorer', kind: 'ux', summary: 'Choose person, action, time, aspect and optional modality. Coloured verb blocks, diagrams and light/dark themes update together.' },

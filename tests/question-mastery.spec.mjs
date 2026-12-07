@@ -1,0 +1,6 @@
+import assert from 'node:assert/strict';import {engine as E} from '../question-mastery/engine.mjs';
+for(const s of E.skills)for(let i=1;i<=100;i++)for(let f=0;f<5;f++){let q=E.question(s.id,i,f);assert.equal(E.mark(q,q.answer),true,q.prompt);assert.ok(q.explain);if(q.choices.length)assert.ok(q.choices.includes(q.answer));}
+assert.equal(E.round(2099,10),2100);assert.equal(E.round(8050,100),8100);assert.equal(E.mark({type:'number',answer:'800'},'780'),false);assert.equal(E.mark({type:'words',answer:'one hundred and five'},'105'),false);
+const d=E.dayMs, p={id:'a',skill:'round10',mode:'practice',at:1000,correct:false,independent:false};const r={id:'b',skill:'round10',mode:'review',at:1000+d,reviewDay:1,correct:true,independent:true};assert.equal(E.schedule([p],1000).round10.ready,false);assert.equal(E.schedule([p,r],1000+d).round10.day,3);assert.equal(E.schedule([p,{...r,correct:false}],1000+d).round10.day,1);assert.equal(E.stats([p,r]).independentCorrect,1);assert.equal(E.merge([p],[{...p,updatedAt:2000,error:'Missed instruction'}]).length,1);console.log('Question Mastery engine checks passed');
+for(let f=0;f<6;f++){const q=E.question('mixed',999,f);assert.equal(E.mark(q,q.answer),true);}
+assert.equal(E.stats([{correct:true,independent:true,mode:'interpret'}]).n,0);
