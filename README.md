@@ -12,6 +12,8 @@ https://nirav2000.github.io/beyond100/versions.html
 
 ## What is implemented
 
+- **[Measurement Discovery Lab](https://nirav2000.github.io/beyond100/measurement-lab/)**: visual memory aids, 2D/3D and units, no-arithmetic contexts, interactive rectangles/cuboids/nets/layers, first-answer assessment, parent explanation review, 1/3/7/14/30-day recall and authenticated learner evidence. [Parent progress](https://nirav2000.github.io/beyond100/measurement-lab/?stage=parent).
+
 - **[Question Mastery Lab](https://nirav2000.github.io/beyond100/question-mastery/)**: cold baseline, question-reading coach, mixed guided practice, error diagnosis, independent assessments, 1/3/7/14/30-day retrieval and parent evidence.
 
 - **[Grammar Workshop](https://nirav2000.github.io/beyond100/?tense=1&grammar=explore)**: explore person, time, aspect and optional modality with coloured verb blocks and dynamic timelines; analyse sentences or construct them step by step. Practice records and review dates are kept on this device, with answer evidence forwarded to Beyond100's existing ledger.

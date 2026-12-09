@@ -99,6 +99,9 @@ jobs:
           node --check thinking-lab/app.mjs
           node --check thinking-lab/panel.mjs
           node --check thinking-lab/explanation-coach.mjs
+          node --check measurement-lab/app.mjs
+          node --check measurement-lab/engine.mjs
+          node measurement-lab/engine.test.mjs
 
       - name: Validate canonical Maths catalogue
         run: |
@@ -156,7 +159,7 @@ jobs:
           python3 -m http.server 4173 >/tmp/beyond100-http.log 2>&1 &
           SERVER_PID=$!
           trap 'kill $SERVER_PID' EXIT
-          npx playwright test tests/ui-smoke.spec.cjs --reporter=line
+          npx playwright test tests/ui-smoke.spec.cjs tests/measurement-lab.spec.cjs --reporter=line
 
       - name: Prepare Pages artifact
         run: |

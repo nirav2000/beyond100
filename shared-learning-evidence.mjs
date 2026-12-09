@@ -32,6 +32,17 @@ const convert=(event,cycles)=>{
     durationMs:Number.isFinite(event.responseSeconds)?Math.round(event.responseSeconds*1000):null,
     source:{kind:'beyond100-legacy',ref:event.id}};
 };
+// Measurement uses a dedicated learner ledger, like Question Mastery.
+function measurementRows(){
+ try{
+   const records=JSON.parse(localStorage.getItem('beyond100.measurement.v1')||'{}').rows||[];
+   const answers=records.filter(r=>r.role==='learner'&&r.kind==='answer'&&r.id&&Number.isFinite(r.at));
+   return answers.map(r=>{
+     const prior=answers.filter(a=>a.key===r.key&&a.mode!=='baseline'&&a.mode!=='review'&&a.at<=r.at).sort((a,b)=>a.at-b.at)[0];
+     return {id:'beyond100:measurement:'+r.id,concept:'maths:mensuration:'+safeId(r.key),phase:r.mode==='baseline'?'diagnostic':r.mode==='review'?'retrieval':r.dimension==='transfer'?'transfer':'practice',correct:r.correct===true,total:1,support:r.independent?'none':r.help==='hint'?'substantial-hint':'small-prompt',novel:r.dimension==='transfer'&&r.mode!=='review',at:r.at,updatedAt:r.updatedAt||r.at,taughtAt:prior?.at??null,durationMs:Number.isFinite(r.durationMs)?r.durationMs:null,source:{kind:'beyond100-measurement',ref:r.id}};
+   });
+ }catch{return [];}
+}
 function start(){
  if(!ready())return false;
  let panel;
@@ -42,12 +53,14 @@ function start(){
  const capture=()=>{
    const state=window.BEYOND100_EVIDENCE.getState();
    const rows=(state?.events||[]).map(e=>convert(e,state.cycles||{})).filter(Boolean);
-   try{panel.store.ingest(rows);}
+   try{panel.store.ingest([...rows,...measurementRows()]);}
    catch(error){console.warn('Could not save shared evidence; Beyond100 original records remain available',error);}
  };
  capture();
  window.addEventListener('beyond100-learning-evidence-saved',capture);
  window.addEventListener('beyond100-topic-rendered',capture);
+ window.addEventListener('storage',e=>{if(e.key==='beyond100.measurement.v1')capture();});
+ window.addEventListener('pageshow',capture);
  window.BEYOND100_SHARED_EVIDENCE={store:panel.store,refresh:capture,panel};
  if(new URLSearchParams(location.search).get('learningEvidence')==='1'){
    document.querySelector('[data-section="evidence-plan"]')?.click();
