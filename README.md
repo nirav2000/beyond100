@@ -158,3 +158,7 @@ The map links all existing canonical maths skills and original Thinking Lab tech
 ## Shared lab UI and mathematical diagrams (v0.20.0)
 
 Standalone labs share `lab-ui.css` and a consistent breadcrumb, lab chooser, stage navigation and app release label. Thinking Lab link tiles use a responsive grid rather than inline buttons. Use semantic colours in dark working areas, readable labels and actual touch/keyboard interactions. Counting supports card selection, placement, locking and drag/drop, order merging, probability highlighting, repeated letters, shortest routes and Pascal coefficients. Measurement retains prediction/reveal and assessment separation. UI regression tests cover phone/tablet/desktop layout and interactions; existing learning records and authentication remain unchanged.
+
+## Counting Choices label-invariant regression (v0.20.1)
+
+The browser regression fixes the third card in the tens slot and verifies all six distinct arrangements across digits, letters, different digits, colours and back to digits. It checks each card appears exactly once, the same card remains fixed in the same position, the factor product is unchanged, and the complete identity-based arrangement set is preserved. The mathematical engine and discovery map data are unchanged.
