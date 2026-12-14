@@ -1,4 +1,4 @@
-import {measurementMeaning,meaningHTML} from '../thinking-lab/meaning.mjs?v=0.20.0';
+import {measurementMeaning,meaningHTML} from '../thinking-lab/meaning.mjs?v=0.20.1';
 import {engine as E} from './engine.mjs?v=0.16.0';
 (function runLab(E){
  const $=s=>document.getElementById(s),root=$("app"),status=$("status"),key="beyond100.measurement.v1",schema="beyond100-measurement-v1",C=window.BEYOND100_CLOUD;
