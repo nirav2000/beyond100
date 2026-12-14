@@ -12,6 +12,7 @@ https://nirav2000.github.io/beyond100/versions.html
 
 ## What is implemented
 
+- **[Counting Choices · Maths Thinking Lab](https://nirav2000.github.io/beyond100/counting-lab/)**: discover permutations, combinations, factorials and their word origins; fix positions, compare labels, predict and verify, practise transfer and review local evidence.
 - **[Measurement Discovery Lab](https://nirav2000.github.io/beyond100/measurement-lab/)**: visual memory aids, 2D/3D and units, no-arithmetic contexts, interactive rectangles/cuboids/nets/layers, first-answer assessment, parent explanation review, 1/3/7/14/30-day recall and authenticated learner evidence. [Parent progress](https://nirav2000.github.io/beyond100/measurement-lab/?stage=parent).
 
 - **[Question Mastery Lab](https://nirav2000.github.io/beyond100/question-mastery/)**: cold baseline, question-reading coach, mixed guided practice, error diagnosis, independent assessments, 1/3/7/14/30-day retrieval and parent evidence.

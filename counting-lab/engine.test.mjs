@@ -1,0 +1,4 @@
+import assert from 'node:assert/strict';import {factorial,permutations,combinations,counts,enumerate,questions} from './engine.mjs';
+assert.equal(factorial(0),1);assert.equal(factorial(7),5040);assert.deepEqual(counts(4,[2]),[3,2,1,1]);
+for(let n=3;n<=7;n++)for(let k=0;k<=n;k++){const locks=Object.fromEntries(Array.from({length:k},(_,i)=>[i,n-1-i]));const rows=enumerate(n,locks,10000);assert.equal(rows.length,factorial(n-k));assert.equal(new Set(rows.map(r=>r.join())).size,rows.length);assert.ok(rows.every(r=>new Set(r).size===n&&Object.entries(locks).every(([i,v])=>r[i]===v)));}
+assert.equal(permutations(4,2),12);assert.equal(combinations(4,2),6);assert.equal(combinations(9,2),36);assert.equal(combinations(5,3),10);assert.equal(questions(0)[1][1],120);console.log('Counting Choices checks passed');
