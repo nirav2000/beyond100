@@ -148,3 +148,9 @@ Use the Topic Factory in the web app to select a subject/topic and copy:
 2. the JSON scaffold matching the Place Value structure.
 
 See `TOPIC_AUTHORING.md` for the quality standard and repeatable expansion process.
+
+## Mathematical Discovery Map
+
+[Open the branch map](https://nirav2000.github.io/beyond100/discovery-map/) · [Skills and resource gaps](https://nirav2000.github.io/beyond100/discovery-map/?view=skills) · [Search Tang lesson references](https://nirav2000.github.io/beyond100/discovery-map/?view=tang).
+
+The map links all existing canonical maths skills and original Thinking Lab techniques, the Measurement/Counting/Question Mastery labs, and 810 K–5 Tang lesson titles/IDs from the repository's Curriculum.html. The 70 Pre-K lessons remain accessible through the private Tang app, not individually indexed here. Specific links are starting points; title matches are candidates; unmapped is a mapping gap, not necessarily missing content. The local evidence view reads existing learner records without asserting mastery or syncing Tang progress. Private Tang files are not copied or made public. See discovery-map/README.md.

@@ -25,5 +25,6 @@
     if (saved && has(saved)) activeName = saved;
   } catch {}
 
+  try { const requested=new URLSearchParams(location.search).get('topic'); if(requested&&has(requested))activeName=requested; } catch {}
   window.BEYOND100_TOPIC_STATE = { defaultTopic: DEFAULT_TOPIC, getName, getTopic, setTopic, has };
 })();

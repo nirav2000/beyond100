@@ -107,6 +107,9 @@ jobs:
           node --check counting-lab/app.mjs
           node --check counting-lab/engine.mjs
           node counting-lab/engine.test.mjs
+          node --check discovery-map/app.mjs
+          node --check discovery-map/engine.mjs
+          node --test discovery-map/engine.test.mjs
 
       - name: Validate canonical Maths catalogue
         run: |
@@ -164,7 +167,7 @@ jobs:
           python3 -m http.server 4173 >/tmp/beyond100-http.log 2>&1 &
           SERVER_PID=$!
           trap 'kill $SERVER_PID' EXIT
-          npx playwright test tests/ui-smoke.spec.cjs tests/measurement-lab.spec.cjs tests/counting-lab.spec.cjs --reporter=line
+          npx playwright test tests/ui-smoke.spec.cjs tests/measurement-lab.spec.cjs tests/counting-lab.spec.cjs tests/discovery-map.spec.cjs --reporter=line
 
       - name: Prepare Pages artifact
         run: |
