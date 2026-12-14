@@ -2,7 +2,7 @@ import {TOPICS,TECHNIQUES,makeQuestion} from './engine.mjs';
 import {createGuidedDiscovery,buildStoryboard} from './guided-discovery.mjs';
 import {createInteractiveModels} from './interactive-models.mjs';
 import {createExplanationCoach} from './explanation-coach.mjs';
-import {thinkingMeaning,meaningText,meaningHTML,factorMeaning} from './meaning.mjs';
+import {thinkingMeaning,meaningText,meaningHTML,factorMeaning} from './meaning.mjs?v=0.20.0';
 // The coach uses the fixed 729 + 21 application; ordinary generated sums use their own quantities.
 function generatedMeaning(q){if(q.id!=='balance-add')return thinkingMeaning(q);const [[x,y],[u,v]]=q.diagram.pairs;return {equation:x+' + '+y+' = '+u+' + '+v+' = '+(x+y),quantities:x+' and '+y+' are the original parts; 1 is moved from the second to the first; '+u+' and '+v+' are the new parts.',operation:'Add to join the parts. The first gains exactly what the second loses, so the whole stays the same.',result:(x+y)+' is the unchanged total.'};}
 
@@ -56,13 +56,14 @@ journey.innerHTML=
  '<div class="tl-journey-intro"><strong>Your learning journey</strong>'+
  '<p>Explore the maths → describe and explain → compare two answers → improve yours → try new numbers. Then a parent can review the reasoning.</p></div>'+
  '<div class="tl-journey-actions">'+
- '<button type="button" id="tlJumpExplore" class="tl-btn">1. Explore</button>'+
- '<button type="button" id="tlJumpExplain" class="tl-btn primary">2. Explain your thinking</button>'+
- '<button type="button" id="tlJumpVocabulary" class="tl-btn">Question words</button>'+
- '<button type="button" id="tlJumpParent" class="tl-btn">Parent review</button></div>'+
+ '<button type="button" id="tlJumpExplore" class="tl-btn" aria-pressed="true">1. Explore</button>'+
+ '<button type="button" id="tlJumpExplain" class="tl-btn" aria-pressed="false">2. Explain your thinking</button>'+
+ '<button type="button" id="tlJumpVocabulary" class="tl-btn" aria-pressed="false">Question words</button>'+
+ '<button type="button" id="tlJumpParent" class="tl-btn" aria-pressed="false">Parent review</button></div>'+
  '<p id="tlJourneyStatus" class="tl-caption" role="status" aria-live="polite"></p>';
 root.querySelector('.tl-controls').after(journey);
-const goToLabPart=id=>{const node=$(id);if(node)node.scrollIntoView({behavior:'smooth',block:'start'});};
+const goToLabPart=id=>{const node=$(id);if(node&&!node.hidden)node.scrollIntoView({behavior:'smooth',block:'start'});else $('tlPrompt')?.scrollIntoView({behavior:'smooth',block:'start'});};
+journey.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>journey.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))));
 $('tlJumpExplore').addEventListener('click',()=>goToLabPart('tlGuided'));
 $('tlJumpExplain').addEventListener('click',()=>goToLabPart('tlExplainCoach'));
 $('tlJumpVocabulary').addEventListener('click',()=>{
@@ -115,7 +116,7 @@ function randStrategies(q){let opts=TECHNIQUES.map(t=>t.strategy).filter(x=>x!==
  return items;
 }
 const SVG_NS='http://www.w3.org/2000/svg';
-const svg=(body,w=620,h=228)=>'<svg xmlns="'+SVG_NS+'" viewBox="0 0 '+w+' '+h+'" role="img" aria-label="Mathematical visual comparison"><rect width="'+w+'" height="'+h+'" fill="#13272e" rx="12"/>'+body+'</svg>';
+const svg=(body,w=620,h=228)=>'<svg xmlns="'+SVG_NS+'" viewBox="0 0 '+w+' '+h+'" role="img" aria-label="Mathematical visual comparison"><rect width="'+w+'" height="'+h+'" fill="#202630" rx="12"/>'+body+'</svg>';
 const rect=(x,y,w,h,fill='#297c77')=>'<rect x="'+x+'" y="'+y+'" width="'+Math.max(0,w)+'" height="'+Math.max(0,h)+'" rx="3" fill="'+fill+'" stroke="#a1d2c8" stroke-width="1.1"/>';
 const tx=(x,y,v,size=16,color='#ebf8f4')=>'<text x="'+x+'" y="'+y+'" text-anchor="middle" fill="'+color+'" font-size="'+size+'" font-family="Arial,sans-serif">'+escapeText(v)+'</text>';
 const ln=(x1,y1,x2,y2,color='#b6dfd8',thick=2)=>'<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+color+'" stroke-width="'+thick+'"/>';
@@ -210,6 +211,7 @@ function renderDiagram(q,view=0){
  if(kind==='units')return svg(rect(45,44,530,59)+tx(310,79,d.value+' metres')+rect(45,132,530,59,'#b18552')+tx(310,168,(Number(d.value)*100)+' centimetres'));
  return svg(tx(310,125,'Look for the structure',18));
 }
+function showMeaning(id,q){const target=$(id);if(!target)return;let panel=$(id+'Meaning');if(!panel){panel=document.createElement('div');panel.id=id+'Meaning';target.after(panel);}panel.innerHTML=meaningHTML(generatedMeaning(q));}
 function renderCoach(){
  const q=state.question;
  show('tlParent',role==='parent'&&!!q);
@@ -218,7 +220,7 @@ function renderCoach(){
  text('tlCoachPrompt',q.ask);
  text('tlCoachTrap',q.trap);
  text('tlCoachSkill',q.skill);
- text('tlCoachProof',q.explain+' '+meaningText(generatedMeaning(q)));
+ text('tlCoachProof',q.explain);showMeaning('tlCoachProof',q);
 }
 function next(same=false){
  const rows=histories[role],weak=rows.slice(-50).filter(r=>!r.correct||r.assisted||r.durationMs>30000).map(r=>r.technique);
@@ -294,7 +296,7 @@ function complete(good){
  const q=state.question;
  record(good);
  feedback(good,good?'Correct. Now explain why this relationship works.':'The model answer is revealed. This will be marked for review, not as an independent success.');
- show('tlSolution',true);text('tlSolutionText',q.explain+' '+meaningText(generatedMeaning(q)));
+ show('tlSolution',true);text('tlSolutionText',q.explain);showMeaning('tlSolutionText',q);
  $('tlChoices').querySelectorAll('button').forEach(b=>{b.disabled=true;if(b.dataset.choice===q.answer)b.classList.add('correct')});
  $('tlCheck').disabled=true;$('tlReveal').disabled=true;
 }
@@ -394,7 +396,7 @@ $('tlNext').addEventListener('click',()=>next());
 $('tlFactorOpen').addEventListener('click',()=>{factorVisible=!factorVisible;factorSelected=1;showFactorExplorer()});
 $('tlFactorTest').addEventListener('change',e=>{factorSelected=Number(e.target.value);showFactorExplorer()});
 $('tlPrintButton').addEventListener('click',printPractice);
-$('tlParentExample').addEventListener('click',()=>{state.visual=true;displayVisual();show('tlSolution',true);text('tlSolutionText',state.question.explain)});
+$('tlParentExample').addEventListener('click',()=>{state.visual=true;displayVisual();show('tlSolution',true);text('tlSolutionText',state.question.explain);showMeaning('tlSolutionText',state.question)});
 window.addEventListener('beforeprint',()=>{if(!$('tlPrint').innerHTML.trim())buildPrintableQuestions()});
 window.addEventListener('afterprint',()=>{$('tlPrint').innerHTML=''});
 window.BEYOND100_THINKING_LAB={openTechnique:(id)=>{const item=TECHNIQUES.find(t=>t.id===id);if(!item)return false;state.topic=item.topic;state.technique=item.id;options();next();document.querySelector('[data-section="thinking-lab"]')?.click();return true},skills:TECHNIQUES.map(t=>t.skill)};

@@ -8,7 +8,7 @@ const line=(x,y,xx,yy,color='#b8dcd6',width=2,dash='')=>'<line x1="'+x+'" y1="'+
 const txt=(x,y,value,size=17,color='#ecf8f5',anchor='middle')=>'<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" fill="'+color+'" font-size="'+size+'" font-family="system-ui,Arial,sans-serif">'+safe(value)+'</text>';
 const brace=(x1,x2,y,label,down=false)=>line(x1,y,x2,y,'#f3bf78',2)+line(x1,y-(down?0:7),x1,y+(down?7:0),'#f3bf78')+line(x2,y-(down?0:7),x2,y+(down?7:0),'#f3bf78')+txt((x1+x2)/2,y+(down?24:-11),label,14,'#f3bf78');
 const arrow=(x1,y1,x2,y2,label='')=>'<path d="M'+x1+' '+y1+' L'+x2+' '+y2+'" stroke="#f3bf78" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M'+(x2-9)+' '+(y2-5)+' L'+x2+' '+y2+' L'+(x2-9)+' '+(y2+5)+'" fill="none" stroke="#f3bf78" stroke-width="3"/>'+(label?txt((x1+x2)/2,(y1+y2)/2-9,label,13,'#f3bf78'):'');
-const svg=(body,caption)=>'<svg role="img" aria-label="'+safe(caption)+'" viewBox="0 0 680 282" xmlns="http://www.w3.org/2000/svg"><rect width="680" height="282" rx="12" fill="#132c32"/>'+body+'</svg>';
+const svg=(body,caption)=>'<svg role="img" aria-label="'+safe(caption)+'" viewBox="0 0 680 282" xmlns="http://www.w3.org/2000/svg"><rect width="680" height="282" rx="12" fill="#202630"/>'+body+'</svg>';
 const step=(pause,reveal)=>({pause,reveal});
 const highlight=(text,condition)=>condition?text:'';
 const PAIR=(p)=>String(p[0])+' and '+String(p[1]);

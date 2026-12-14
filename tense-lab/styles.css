@@ -134,3 +134,5 @@
 #tenseLabDialog .gw-answer-list>div{border-top:1px solid var(--gw-border);padding:10px 0}
 #tenseLabDialog .gw-answer-list p{margin:4px 0}
 @media(max-width:650px){#tenseLabDialog .gw-fields{grid-template-columns:1fr}#tenseLabDialog .gw-mode-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}#tenseLabDialog .gw-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}#tenseLabDialog .gw-pattern-tile{min-width:75px;padding:10px}#tenseLabDialog .gw-pattern-tile strong{font-size:19px}}
+
+#tenseLabDialog .tt-header>div{min-width:0}#tenseLabDialog .tt-header #closeTenseLab{flex:none;min-height:44px;background:#eaf5f1;border:1px solid #a9cfc2;color:#18564a;border-radius:10px;font-weight:750;padding:9px 14px}#tenseLabDialog .tt-nav{gap:7px}#tenseLabDialog .tt-nav button{min-height:44px;line-height:1.35;white-space:normal}

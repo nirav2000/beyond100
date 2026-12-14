@@ -2,8 +2,8 @@ const {test,expect}=require('@playwright/test');const base='http://127.0.0.1:417
 test('Counting Choices mobile discovery and saved first answers',async({page})=>{
  await page.route('**/*',r=>r.request().url().startsWith(base)?r.continue():r.abort());await page.setViewportSize({width:390,height:844});
  await page.goto(base);await page.locator('#launchMathsThinkingLab').click();await page.locator('#thinkingLabRoot a[href="counting-lab/"]').click();
- await expect(page.locator('h1')).toHaveText('How many different orders?');await page.locator('#card').selectOption('2');await page.locator('#position').selectOption('2');await page.locator('#lock').click();
- await page.locator('#prediction').fill('6');await page.locator('#reveal').click();await expect(page.locator('.factor')).toContainText('3 × 2 × 1 × 1 = 3! = 6');await page.locator('#list').click();await expect(page.locator('.arrangements span')).toHaveCount(6);
+ await expect(page.locator('h1')).toHaveText('How many different orders?');await page.locator('#card').selectOption({value:'2'});await page.locator('#position').selectOption({value:'2'});await page.locator('#lock').click();
+ await page.locator('#prediction').fill('6');await page.locator('#reveal').click();await expect(page.locator('.feedback .factor')).toContainText('3 × 2 × 1 × 1 = 3! = 6');await page.locator('#list').click();await expect(page.locator('.arrangements span')).toHaveCount(6);
  await page.locator('#kind').selectOption('letters');await expect(page.locator('.slot .fixed')).toHaveText('C');
  await page.locator('[data-stage="choose"]').click();await page.locator('#swap').click();await expect(page.locator('#compare')).toContainText('Same team');
  await expect(page.locator('[aria-label="All twelve role assignments"] .branch span')).toHaveCount(12);

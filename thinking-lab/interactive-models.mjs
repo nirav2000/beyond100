@@ -208,7 +208,7 @@ export function createInteractiveModels({onInteraction=()=>{}}={}){
  const render=()=>{
   if(!currentQuestion)return;
   const drawer={transfer:drawTransfer,rectangle:drawRectangle,tiles:drawTiles,fraction:drawFraction,angle:drawAngle,numberline:drawNumberline}[model];
-  layer.innerHTML='<rect width="680" height="300" fill="#132c32" rx="12"/>'+drawer();
+  layer.innerHTML='<rect width="680" height="300" fill="#202630" rx="12"/>'+drawer();
   const tool=el('tlManipBody').querySelector('.tl-manip-toolbar');
   tool.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.model===model)));
   el('tlManipMore').textContent=model==='rectangle'?'Increase height by 1':model==='fraction'?'Split or join all parts':model==='tiles'?'Arrange as rows':model==='angle'?'Rotate 90°':model==='numberline'?'Jump to midpoint':'Move one unit from right';

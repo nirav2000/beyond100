@@ -1,7 +1,7 @@
 // Maths Thinking Lab: learner-led mathematical explanations and vocabulary.
 // No answer-text auto-marking: a calculation may be correct without sound reasoning.
 import {makeQuestion} from './engine.mjs';
-import {thinkingMeaning,meaningHTML,QUESTIONS} from './meaning.mjs';
+import {thinkingMeaning,meaningHTML,QUESTIONS} from './meaning.mjs?v=0.20.0';
 
 export const QUESTION_WORDS=[
  ['Describe','Say what happened or what you did.','Give the steps or changes.'],
