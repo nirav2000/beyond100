@@ -1,6 +1,6 @@
 import {factorial,permutations,combinations,counts,enumerate,questions} from './engine.mjs';
-import {countingMeaning,pairMeaning,handshakeMeaning,meaningHTML} from '../thinking-lab/meaning.mjs?v=0.20.0';
-import {colourCard,choiceTree,roleComparison,teamPairs,routeGraphic,pascalGraphic,probabilityGraphic,bookGraphic} from './visuals.mjs?v=0.20.0';
+import {countingMeaning,pairMeaning,handshakeMeaning,meaningHTML} from '../thinking-lab/meaning.mjs?v=0.20.1';
+import {colourCard,choiceTree,roleComparison,teamPairs,routeGraphic,pascalGraphic,probabilityGraphic,bookGraphic} from './visuals.mjs?v=0.20.1';
 const $=id=>document.getElementById(id),root=$('app'),key='beyond100.counting-choices.v1';
 const types={digits:['1','2','3','4','5','6','7'],other:['9','2','7','4','8','3','6'],letters:['A','B','C','D','E','F','G'],colours:['🔴','🟢','🔵','🟡','🟣','🟠','⚪']};
 const names=['Units','Tens','Hundreds','Thousands','Ten thousands','Hundred thousands','Millions'],stages=['explore','words','choose','beyond','practice','parent'];
