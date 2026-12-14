@@ -75,7 +75,7 @@ export function createCompensationExperiment({container,onSupport=()=>{},onPredi
   $('tlCompUseResult').hidden=false;
   if(application===0){
    const {sum}=friendlyExample(729,21);
-   $('tlCompUseResult').innerHTML='<strong>Yes! 730 + 20 is easier.</strong><p>729 needs <strong>1</strong> to reach 730. We take it from 21, leaving 20. So 729 + 21 = 730 + 20 = <strong>'+sum+'</strong>.</p>';
+   $('tlCompUseResult').innerHTML='<strong>Yes! 730 + 20 is easier.</strong><p>729 needs <strong>1</strong> to reach 730. We take it from 21, leaving 20. 730 is useful because both new numbers are whole tens: 73 tens + 2 tens = 75 tens. So 729 + 21 = 730 + 20 = <strong>'+sum+'</strong>, the original total. The 1 is moved, not added to the whole.</p>';
    $('tlCompUsePicture').innerHTML=compensationDiagram({a:729,b:21,k:1,phase:3,view:'cards'});
    $('tlCompNewPair').hidden=false;event('apply-large');onApplication({before:[729,21],after:[730,20],sum});
   }else $('tlCompUseResult').innerHTML='<strong>Almost. Think about the 9 in 729.</strong><p>What would make 729 into 730? Remember: if one number gains 1, the other must lose 1.</p>';

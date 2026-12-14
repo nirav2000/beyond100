@@ -1,6 +1,7 @@
 // Maths Thinking Lab: learner-led mathematical explanations and vocabulary.
 // No answer-text auto-marking: a calculation may be correct without sound reasoning.
 import {makeQuestion} from './engine.mjs';
+import {thinkingMeaning,meaningHTML,QUESTIONS} from './meaning.mjs';
 
 export const QUESTION_WORDS=[
  ['Describe','Say what happened or what you did.','Give the steps or changes.'],
@@ -174,7 +175,7 @@ export function modelFor(q,sequence=0,level=2){
   for(let i=0;i<5&&another.prompt===q.prompt;i++)another=makeQuestion({technique:q.id,level});
   transfer={kind:'choice',question:another,prompt:another.prompt,hint:'Try the same relationship with these new numbers.'};
  }
- return {...m,transfer,evidence:'Which equation, diagram or mathematical fact supports your answer? (You can leave this blank at first.)'};
+ return {...m,meaning:thinkingMeaning(q),transfer,evidence:'Which equation, diagram or mathematical fact supports your answer? (You can leave this blank at first.)'};
 }
 
 export function checkTransfer(t,first,second){
@@ -202,24 +203,25 @@ export function createExplanationCoach({onProgress=()=>{},onReview=()=>{}}={}){
   '<textarea id="tlExplainMethod" rows="2" placeholder="First, I noticed..."></textarea>'+
   '<label for="tlExplainWhy" id="tlExplainWhyLabel"></label><textarea id="tlExplainWhy" rows="2" placeholder="This works because..."></textarea>'+
   '<label for="tlExplainEvidence" id="tlExplainEvidenceLabel"></label><textarea id="tlExplainEvidence" rows="2" placeholder="For example,..."></textarea>'+
+  '<details id="tlMeaningDraft"><summary>Read the maths: three thinking questions</summary><p class="tl-caption">What does the maths mean? Try before seeing the model.</p>'+QUESTIONS.map((question,i)=>'<label for="tlMeaning'+i+'">'+safe(question)+'</label><textarea id="tlMeaning'+i+'" rows="2"></textarea>').join('')+'</details>'+
   '<div class="tl-actions"><button type="button" class="tl-btn primary" id="tlExplainCompare">Compare my explanation</button>'+
   '<button type="button" class="tl-btn" id="tlExplainHelp">I’m stuck — show an example</button></div>'+
   '<p class="tl-caption" id="tlExplainAttemptMessage" role="status" aria-live="polite"></p></div>'+
   '<div id="tlExplainModels" hidden><h4>2. Compare your explanation</h4><div class="tl-explain-versions">'+
   '<div><strong>Everyday words</strong><p id="tlExplainPlain"></p></div><div><strong>Mathematical words</strong><p id="tlExplainFormal"></p></div></div>'+
-  '<h4>3. Make your explanation even better</h4><p>Keep your original idea, then make the reason clearer. Try two mathematical words.</p>'+
+  '<div id="tlMeaningModel"></div><h4>3. Make your explanation even better</h4><p>Keep your original idea, then make the reason clearer. Try two mathematical words.</p>'+
   '<div class="tl-explain-vocab" id="tlExplainVocab" role="group" aria-label="Explore mathematical vocabulary"></div>'+
   '<p class="tl-caption" id="tlExplainDefinition" aria-live="polite"></p>'+
   '<label for="tlExplainRevision">Your improved explanation</label><textarea id="tlExplainRevision" rows="3" placeholder="I used the strategy... because..."></textarea>'+
   '<fieldset class="tl-explain-checklist"><legend>Check your explanation</legend>'+
   '<label><input type="checkbox" data-check="described">I said what changed or stayed the same.</label>'+
   '<label><input type="checkbox" data-check="reason">I explained WHY, not only HOW.</label>'+
-  '<label><input type="checkbox" data-check="evidence">I used a calculation, diagram or maths fact as evidence.</label></fieldset>'+
+  '<label><input type="checkbox" data-check="meaning">I explained what the numbers, operation and answer mean.</label><label><input type="checkbox" data-check="evidence">I used a calculation, diagram or maths fact as evidence.</label></fieldset>'+
   '<button type="button" class="tl-btn primary" id="tlExplainImprove">Save my improved explanation</button>'+
   '<p id="tlExplainRevisionMessage" class="tl-caption" aria-live="polite"></p></div>'+
   '<div id="tlExplainTransfer" hidden><h4>4. Can you do it with new numbers?</h4><p id="tlExplainTransferPrompt"></p>'+
   '<div id="tlExplainTransferAnswer" class="tl-explain-transfer-fields"></div>'+
-  '<label for="tlExplainTransferWhy">Why does your answer work?</label><textarea id="tlExplainTransferWhy" rows="2" placeholder="Because..."></textarea>'+
+  '<label for="tlExplainTransferWhy">What do the numbers, operation and answer mean? Why does your answer work?</label><textarea id="tlExplainTransferWhy" rows="2" placeholder="Because..."></textarea>'+
   '<button type="button" class="tl-btn primary" id="tlExplainTransferCheck">Check my new calculation</button>'+
   '<p id="tlExplainTransferResult" class="tl-caption" role="status" aria-live="polite"></p>'+
   '<p class="tl-caption">We check your calculation automatically, not the quality of your written reason. A parent can review your explanation.</p></div>';
@@ -239,6 +241,7 @@ export function createExplanationCoach({onProgress=()=>{},onReview=()=>{}}={}){
   entry.firstDescribe=$('tlExplainMethod').value.slice(0,1400);
   entry.firstWhy=$('tlExplainWhy').value.slice(0,1400);
   entry.firstEvidence=$('tlExplainEvidence').value.slice(0,1400);
+  entry.firstMeaning=QUESTIONS.map((_,i)=>$('tlMeaning'+i).value.slice(0,1400));
   if(entry.firstDescribe.trim()&&entry.firstWhy.trim()&&!entry.supportBeforeFirstDraft)entry.independentStart=true;
   notify('draft');
  };
@@ -250,7 +253,7 @@ export function createExplanationCoach({onProgress=()=>{},onReview=()=>{}}={}){
   }
   if(help&&(!entry.firstDescribe.trim()||!entry.firstWhy.trim()))entry.supportBeforeFirstDraft=true;
   entry.modelSeen=true;if(help)entry.helpUsed=true;
-  for(const id of ['tlExplainMethod','tlExplainWhy','tlExplainEvidence'])$(id).readOnly=true;
+  for(const id of ['tlExplainMethod','tlExplainWhy','tlExplainEvidence','tlMeaning0','tlMeaning1','tlMeaning2'])$(id).readOnly=true;
   $('tlExplainModels').hidden=false;
   $('tlExplainAttemptMessage').textContent=help?'Use these examples as help, then write your own improved answer.':'Your first answer is saved. Now compare both versions.';
   notify(help?'help':'compare');
@@ -283,13 +286,14 @@ export function createExplanationCoach({onProgress=()=>{},onReview=()=>{}}={}){
   lesson=modelFor(q,sequence++,options.level||2);
   entry={id:'explanation-'+Date.now()+'-'+Math.random().toString(36).slice(2,9),
    technique:q.id,skill:q.skill,topic:q.topic,prompt:q.prompt,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),
-   firstDescribe:'',firstWhy:'',firstEvidence:'',improved:'',modelSeen:false,helpUsed:false,independentStart:false,supportBeforeFirstDraft:false,
+   firstDescribe:'',firstWhy:'',firstEvidence:'',firstMeaning:['','',''],improved:'',modelSeen:false,helpUsed:false,independentStart:false,supportBeforeFirstDraft:false,
    checklist:{},transfer:{kind:lesson.transfer.kind,choice:null,first:null,second:null,why:'',correct:null,checks:0}};
   $('tlExplainMethodLabel').textContent='Describe: '+lesson.method;
   $('tlExplainWhyLabel').textContent='Explain WHY: '+lesson.why;
   $('tlExplainEvidenceLabel').textContent='Show evidence: '+lesson.evidence;
   $('tlExplainPlain').textContent=lesson.plain;$('tlExplainFormal').textContent=lesson.formal;
-  for(const id of ['tlExplainMethod','tlExplainWhy','tlExplainEvidence','tlExplainRevision','tlExplainTransferWhy']){
+  $('tlMeaningModel').innerHTML=meaningHTML(lesson.meaning);$('tlMeaningDraft').open=true;
+  for(const id of ['tlExplainMethod','tlExplainWhy','tlExplainEvidence','tlMeaning0','tlMeaning1','tlMeaning2','tlExplainRevision','tlExplainTransferWhy']){
    $(id).value='';$(id).readOnly=false;
   }
   for(const id of ['tlExplainAttemptMessage','tlExplainRevisionMessage','tlExplainTransferResult','tlExplainDefinition'])$(id).textContent='';
@@ -303,7 +307,7 @@ export function createExplanationCoach({onProgress=()=>{},onReview=()=>{}}={}){
   $('tlExplainModels').hidden=true;$('tlExplainTransfer').hidden=true;renderTransfer();
   setReady(q.id!=='balance-add');
  };
- ['tlExplainMethod','tlExplainWhy','tlExplainEvidence'].forEach(id=>$(id).addEventListener('input',captureFirst));
+ ['tlExplainMethod','tlExplainWhy','tlExplainEvidence','tlMeaning0','tlMeaning1','tlMeaning2'].forEach(id=>$(id).addEventListener('input',captureFirst));
  $('tlExplainCompare').addEventListener('click',()=>showModels(false));
  $('tlExplainHelp').addEventListener('click',()=>showModels(true));
  $('tlExplainImprove').addEventListener('click',()=>{
@@ -352,7 +356,7 @@ export function createExplanationCoach({onProgress=()=>{},onReview=()=>{}}={}){
     (r.transfer?.correct===true?' · New calculation correct':'');
    details.appendChild(summary);
    for(const [label,value] of [['First description',r.firstDescribe],['First reason',r.firstWhy],
-    ['Supporting evidence',r.firstEvidence],['Improved answer',r.improved],['New example: reason',r.transfer?.why]]){
+    ['Supporting evidence',r.firstEvidence],...QUESTIONS.map((question,i)=>[question,r.firstMeaning?.[i]]),['Improved answer',r.improved],['New example: reason',r.transfer?.why]]){
     if(!value)continue;
     const p=document.createElement('p');const strong=document.createElement('strong');strong.textContent=label+': ';
     p.append(strong,document.createTextNode(value));details.appendChild(p);
@@ -369,7 +373,7 @@ export function createExplanationCoach({onProgress=()=>{},onReview=()=>{}}={}){
     ['description','Describes WHAT changed'],
     ['reason','Explains WHY it works'],
     ['evidence','Supports with maths evidence'],
-    ['terminology','Uses mathematical words accurately']
+    ['terminology','Uses mathematical words accurately'],['quantityMeaning','Explains what each number represents'],['operationMeaning','Explains why the operation fits'],['resultMeaning','Interprets the result and units']
    ];
    for(const [id,label] of dimensions){
     const wrapper=document.createElement('label');wrapper.textContent=label;

@@ -16,8 +16,10 @@ test('five visuals, rectangle predictions and cuboid net/layers work on mobile',
  await page.locator('#challenge').selectOption('sameA');await page.locator('#prediction').fill('Same area, longer perimeter');await page.locator('#rw').fill('6');await page.locator('#rh').fill('2');await page.locator('[data-act="rect-reveal"]').click();await expect(page.locator('#rectResults')).toContainText('16 cm · area 12 cm²');await expect(page.locator('#rectFeedback')).toContainText('counterexample');
  await page.locator('[data-act="solid-surface"]').click();await expect(page.locator('#solidDetail')).toContainText('Unfold');
  await page.locator('[data-act="solid-reveal"]').click();await expect(page.locator('#solidResults')).toContainText('32 cm²');
+ await expect(page.locator('#solidMeaning')).toContainText('outside surface');
  await page.locator('[data-act="solid-volume"]').click();await expect(page.locator('#solidDetail')).toContainText('Layer 2');
  await page.locator('[data-act="solid-reveal"]').click();await expect(page.locator('#solidResults')).toContainText('12 cm³');
+ await expect(page.locator('#solidMeaning')).toContainText('cubes per layer');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy();expect(errors).toEqual([]);
 });
 test('independent first answers persist, rehearsal excluded, delayed checks deferred',async({page})=>{

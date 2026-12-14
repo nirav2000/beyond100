@@ -40,3 +40,7 @@ The unit suite checks all techniques, glossary words and transfers. The GitHub A
 ### Live-app entry point and navigation
 
 The production Beyond 100 homepage now loads `thinking-lab/main.mjs` and shows an **Open Maths Thinking Lab** button. Inside the fullscreen Lab, a persistent journey map provides shortcuts for **Explore**, **Explain your thinking**, **Question words** and **Parent review**. The six command-word definitions are available before the compensation task is complete; the child's first writing prompt becomes available after applying 729 + 21. Comparison answers are intentionally learner-controlled. A production-page integration test (not merely the teaching fixture) checks all entry points.
+
+## Read the maths: numbers → operation → answer
+
+Every original technique has a context-specific meaning model (the compensation coach uses the fixed 729 + 21 application). Three first-draft fields ask what the numbers/symbols mean, why the operation fits, and what the answer represents. They are optional to preserve the existing workflow; blanks are not evidence of mastery. First attempts remain in existing local role-scoped explanation records. Parent Academy can assess each dimension independently. The routine also appears in transfer, printed practice, the factor explorer, Measurement Discovery and Counting Choices. Model meanings remain behind feedback during independent checks. New techniques require a meaning model.

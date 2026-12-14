@@ -27,10 +27,16 @@ try{
   await page.locator('#tlExplainMethod').fill('I moved 1 from 21 to 729 and made 730 plus 20.');
   await page.locator('#tlExplainWhy').fill('The total does not change because what one number gains the other loses.');
   await page.locator('#tlExplainEvidence').fill('729 + 21 = 730 + 20 = 750.');
+  await page.locator('#tlMeaning0').fill('729 and 21 are original addends; 1 is moved.');
+  await page.locator('#tlMeaning1').fill('Joining both parts preserves the total when moving 1.');
+  await page.locator('#tlMeaning2').fill('750 is the unchanged total.');
+  assert.equal(await page.locator('#tlMeaningModel').isVisible(),false);
   await page.locator('#tlExplainCompare').click();
   assert.equal(await page.locator('#tlExplainModels').isVisible(),true);
   assert.match(await page.locator('#tlExplainPlain').innerText(),/729.*730.*21.*20/);
   assert.match(await page.locator('#tlExplainFormal').innerText(),/compensation.*addend/i);
+  assert.match(await page.locator('#tlMeaningModel').innerText(),/73 tens/);
+  assert.equal(await page.locator('#tlMeaning0').isEditable(),false);
   assert.equal(await page.locator('#tlExplainMethod').isEditable(),false);
   await page.locator('#tlExplainVocab button').filter({hasText:'compensation'}).click();
   assert.match(await page.locator('#tlExplainDefinition').innerText(),/same amount/);
@@ -55,6 +61,7 @@ try{
   assert.equal(records.explanations.length,1,'Learner explanation is saved once and updated in place');
   assert.ok(records.explanations[0].firstDescribe.startsWith('I moved 1'));
   assert.ok(records.explanations[0].firstWhy.startsWith('The total'));
+  assert.equal(records.explanations[0].firstMeaning[2],'750 is the unchanged total.');
   assert.ok(records.explanations[0].improved.includes('compensation'));
   assert.equal(records.explanations[0].modelSeen,true);
   assert.equal(records.explanations[0].independentStart,true);
@@ -72,6 +79,9 @@ try{
   await review.locator('select[data-rating="reason"]').selectOption('developing');
   await review.locator('select[data-rating="evidence"]').selectOption('secure');
   await review.locator('select[data-rating="terminology"]').selectOption('developing');
+  await review.locator('select[data-rating="quantityMeaning"]').selectOption('secure');
+  await review.locator('select[data-rating="operationMeaning"]').selectOption('developing');
+  await review.locator('select[data-rating="resultMeaning"]').selectOption('secure');
   await review.locator('textarea').fill('Good description, now strengthen the general reason.');
   await review.locator('button').click();
   const reviewed=await page.evaluate(()=>JSON.parse(localStorage.getItem('beyond100.thinking-lab.v1.explanations.learner'))[0]);
@@ -79,6 +89,9 @@ try{
   assert.equal(reviewed.parentReview.reason,'developing');
   assert.equal(reviewed.parentReview.evidence,'secure');
   assert.equal(reviewed.parentReview.terminology,'developing');
+  assert.equal(reviewed.parentReview.quantityMeaning,'secure');
+  assert.equal(reviewed.parentReview.operationMeaning,'developing');
+  assert.equal(reviewed.parentReview.resultMeaning,'secure');
   assert.match(reviewed.parentReview.note,/general reason/);
   const overflow=await page.evaluate('document.documentElement.scrollWidth-document.documentElement.clientWidth');
   assert.ok(overflow<=2,'horizontal overflow at '+width+': '+overflow);

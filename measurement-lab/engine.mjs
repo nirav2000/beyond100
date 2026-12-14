@@ -1,3 +1,4 @@
+import {measurementMeaning,meaningText} from '../thinking-lab/meaning.mjs';
 export const engine = (function makeEngine(){
  const days=[1,3,7,14,30],dayMs=86400000;
  const concepts=[
@@ -22,7 +23,7 @@ export const engine = (function makeEngine(){
    if(dimension==="recall")return {...q,type:"text",prompt:["What is the mathematical name for: "+c.definition,c.memory+" Name the mathematical measurement."][n%2],aliases:c.aliases.filter(a=>a!=="circumference")};
    if(dimension==="understanding")return {...q,prompt:c.scenarios[n%c.scenarios.length]+" Which measurement do you need?",explanation:c.memory+" "+c.definition};
    if(dimension==="units")return {...q,prompt:"Which unit would you use to measure "+c.label.toLowerCase()+" when lengths are in centimetres?",options:unitChoices,answer:c.unit,explanation:c.unit==="cm"?"Count lengths, not squares or cubes.":c.unit==="cm²"?"Count 1 cm by 1 cm squares, even on a 3D solid.":"Count 1 cm by 1 cm by 1 cm cubes."};
-   const r=rect(l,w),b=cuboid(l,w,h),numeric={...q,type:"number",options:[],unit:c.unit,explanation:c.formula+" "+c.why};
+   const r=rect(l,w),b=cuboid(l,w,h),numeric={...q,type:"number",options:[],unit:c.unit,explanation:c.formula+" "+c.why+" "+meaningText(measurementMeaning(id,l,w,h))};
    if(dimension==="calculation"){
     if(id==="perimeter")return {...numeric,prompt:`A rectangle is ${l} cm long and ${w} cm wide. Find its perimeter.`,answer:r.perimeter};
     if(id==="area")return {...numeric,prompt:`A rectangle is ${l} cm long and ${w} cm wide. Find its area.`,answer:r.area};
@@ -30,11 +31,11 @@ export const engine = (function makeEngine(){
     if(id==="surface")return {...numeric,prompt:`Find the total outside surface area of a closed cuboid measuring ${l} cm by ${w} cm by ${h} cm.`,answer:b.surface};
     return {...numeric,prompt:`Find the volume of a solid cuboid measuring ${l} cm by ${w} cm by ${h} cm.`,answer:b.volume};
    }
-   if(id==="perimeter")return {...numeric,unit:"cm",prompt:`A rectangle has perimeter ${r.perimeter} cm and length ${l} cm. What is its width?`,answer:w,explanation:`Half the perimeter is length + width: ${r.perimeter} ÷ 2 − ${l} = ${w}.`};
-   if(id==="area"){const a=l+2,z=w+2;return {...numeric,prompt:`A ${a} cm by ${z} cm rectangle has a 2 cm by 2 cm square cut out of a corner. Find the remaining area.`,answer:a*z-4,explanation:`Subtract the missing square: ${a} × ${z} − 4.`};}
-   if(id==="edge")return {...numeric,unit:"cm",prompt:`A cuboid's wire frame uses ${b.edge} cm of wire. Its length is ${l} cm and width is ${w} cm. Find its height.`,answer:h,explanation:`There are four copies of length + width + height. ${b.edge} ÷ 4 − ${l} − ${w} = ${h}.`};
-   if(id==="surface")return {...numeric,prompt:`A closed cuboid is ${l} cm long, ${w} cm wide and ${h} cm high. Its bottom rests on a table and is not painted. Find the area of the five painted faces.`,answer:b.surface-l*w,explanation:`Find all six faces, then subtract the bottom: ${b.surface} − ${l*w}.`};
-   return {...numeric,unit:"cm",prompt:`A solid cuboid has volume ${b.volume} cm³ and base ${l} cm by ${w} cm. Find its height.`,answer:h,explanation:`Each layer has ${l*w} unit cubes. ${b.volume} ÷ ${l*w} = ${h} layers.`};
+   if(id==="perimeter")return {...numeric,unit:"cm",prompt:`A rectangle has perimeter ${r.perimeter} cm and length ${l} cm. What is its width?`,answer:w,explanation:`${r.perimeter} cm is all four sides. Divide by 2 because there are two matching length-width pairs; subtract the known ${l} cm length. ${w} cm is the missing width: ${r.perimeter} ÷ 2 − ${l} = ${w}.`};
+   if(id==="area"){const a=l+2,z=w+2;return {...numeric,prompt:`A ${a} cm by ${z} cm rectangle has a 2 cm by 2 cm square cut out of a corner. Find the remaining area.`,answer:a*z-4,explanation:`${a} and ${z} are original dimensions: multiply to count ${a*z} cm². The cut-out is 2 × 2 = 4 cm². Subtract its area; ${a*z-4} cm² is the remaining area.`};}
+   if(id==="edge")return {...numeric,unit:"cm",prompt:`A cuboid's wire frame uses ${b.edge} cm of wire. Its length is ${l} cm and width is ${w} cm. Find its height.`,answer:h,explanation:`${b.edge} cm is the whole wire length. Divide by 4 because there are four copies of each direction. Subtract the known ${l} cm length and ${w} cm width. ${h} cm is missing height: ${b.edge} ÷ 4 − ${l} − ${w} = ${h}.`};
+   if(id==="surface")return {...numeric,prompt:`A closed cuboid is ${l} cm long, ${w} cm wide and ${h} cm high. Its bottom rests on a table and is not painted. Find the area of the five painted faces.`,answer:b.surface-l*w,explanation:`${b.surface} cm² covers all six faces. ${l} × ${w} = ${l*w} cm² is the bottom face. Subtract because it is not painted; ${b.surface-l*w} cm² is the five painted faces.`};
+   return {...numeric,unit:"cm",prompt:`A solid cuboid has volume ${b.volume} cm³ and base ${l} cm by ${w} cm. Find its height.`,answer:h,explanation:`${b.volume} cm³ is the whole volume; ${l} × ${w} = ${l*w} cubes in each one-centimetre layer. Divide by cubes per layer to find ${h} layers. Each is 1 cm high, so height is ${h} cm.`};
  }
  function mark(q,answer,unit){
    const value=q.type==="number"?String(answer??"").trim()!==""&&Number.isFinite(Number(answer))&&Number(answer)===q.answer:q.type==="text"?q.aliases.includes(normalize(answer)):normalize(answer)===normalize(q.answer);

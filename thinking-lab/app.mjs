@@ -2,6 +2,9 @@ import {TOPICS,TECHNIQUES,makeQuestion} from './engine.mjs';
 import {createGuidedDiscovery,buildStoryboard} from './guided-discovery.mjs';
 import {createInteractiveModels} from './interactive-models.mjs';
 import {createExplanationCoach} from './explanation-coach.mjs';
+import {thinkingMeaning,meaningText,meaningHTML,factorMeaning} from './meaning.mjs';
+// The coach uses the fixed 729 + 21 application; ordinary generated sums use their own quantities.
+function generatedMeaning(q){if(q.id!=='balance-add')return thinkingMeaning(q);const [[x,y],[u,v]]=q.diagram.pairs;return {equation:x+' + '+y+' = '+u+' + '+v+' = '+(x+y),quantities:x+' and '+y+' are the original parts; 1 is moved from the second to the first; '+u+' and '+v+' are the new parts.',operation:'Add to join the parts. The first gains exactly what the second loses, so the whole stays the same.',result:(x+y)+' is the unchanged total.'};}
 
 const root=document.getElementById('thinkingLabRoot');
 if(!root) throw Error('Missing Maths Thinking Lab mount');
@@ -215,7 +218,7 @@ function renderCoach(){
  text('tlCoachPrompt',q.ask);
  text('tlCoachTrap',q.trap);
  text('tlCoachSkill',q.skill);
- text('tlCoachProof',q.explain);
+ text('tlCoachProof',q.explain+' '+meaningText(generatedMeaning(q)));
 }
 function next(same=false){
  const rows=histories[role],weak=rows.slice(-50).filter(r=>!r.correct||r.assisted||r.durationMs>30000).map(r=>r.technique);
@@ -291,7 +294,7 @@ function complete(good){
  const q=state.question;
  record(good);
  feedback(good,good?'Correct. Now explain why this relationship works.':'The model answer is revealed. This will be marked for review, not as an independent success.');
- show('tlSolution',true);text('tlSolutionText',q.explain);
+ show('tlSolution',true);text('tlSolutionText',q.explain+' '+meaningText(generatedMeaning(q)));
  $('tlChoices').querySelectorAll('button').forEach(b=>{b.disabled=true;if(b.dataset.choice===q.answer)b.classList.add('correct')});
  $('tlCheck').disabled=true;$('tlReveal').disabled=true;
 }
@@ -323,6 +326,7 @@ function showFactorExplorer(){
  }
  $('tlFactorPicture').innerHTML=svg(o);
  text('tlFactorList','Factor pairs: '+pairs.map(p=>p[0]+' x '+p[1]).join(' · '));
+ let meaning=document.getElementById('tlFactorMeaning');if(!meaning){meaning=document.createElement('div');meaning.id='tlFactorMeaning';$('tlFactorList').after(meaning);}meaning.innerHTML=meaningHTML(factorMeaning(n,factorSelected));
 }
 function buildPrintableQuestions(){
  const arr=Array.from({length:6},()=>makeQuestion({topic:state.topic,technique:state.technique,level:state.level}));
@@ -332,9 +336,9 @@ function buildPrintableQuestions(){
  arr.map((q,i)=>'<section><h3>'+(i+1)+'. '+safe(q.name)+'</h3><p>'+safe(q.prompt)+'</p>'+
  '<p>Circle one: '+q.options.map(safe).join(' / ')+'</p><div class="writing">Describe what happened: __________________________________________</div>'+
  '<div class="writing">Explain WHY: _____________________________________________________</div>'+
- '<div class="writing">Evidence (equation / diagram / fact): _______________________________</div></section>').join('')+
+ '<div class="writing">What does each number represent? _________________________________</div><div class="writing">Why this operation? What does the answer mean? _____________________</div><div class="writing">Evidence (equation / diagram / fact): _______________________________</div></section>').join('')+
  '<div class="answers"><h2>Parent answer key</h2><p>Ask for the mathematical reason, not just the answer.</p>'+
- arr.map((q,i)=>'<p><strong>'+(i+1)+'. '+safe(q.answer)+'</strong> — '+safe(q.explain)+'</p>').join('')+'</div>';
+ arr.map((q,i)=>'<p><strong>'+(i+1)+'. '+safe(q.answer)+'</strong> — '+safe(q.explain)+'</p>'+meaningHTML(generatedMeaning(q))).join('')+'</div>';
  $('tlPrint').innerHTML=html;
 }
 function printPractice(){buildPrintableQuestions();window.print();}
