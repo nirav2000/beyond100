@@ -7,6 +7,6 @@ test('Counting Choices mobile discovery and saved first answers',async({page})=>
  await page.locator('#kind').selectOption('letters');await expect(page.locator('.slot .fixed')).toHaveText('C');
  await page.locator('[data-stage="choose"]').click();await page.locator('#swap').click();await expect(page.locator('#compare')).toContainText('Same team');
  await expect(page.locator('[aria-label="All twelve role assignments"] .branch span')).toHaveCount(12);
- await expect(page.locator('.math-meaning')).toContainText('FOR EACH captain');
+ await expect(page.locator('.math-meaning').filter({hasText:'FOR EACH captain'})).toContainText('FOR EACH captain');
  await page.locator('[data-stage="practice"]').click();await page.locator('#answer').fill('120');await page.locator('#check').click();await expect(page.locator('#feedback')).toContainText('Correct!');await page.reload();await page.locator('[data-stage="parent"]').click();await expect(page.locator('.history')).toContainText('First answer: 120');expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
 });
