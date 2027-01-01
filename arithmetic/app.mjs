@@ -1,6 +1,7 @@
 import {topics,generate,mark} from './engine.mjs'
 import {summarize,speedTarget,median} from './progress.mjs?v=0.22.0'
 import {strategies,definitions,modelFor} from './explain.mjs?v=0.22.0'
+import {recommend} from './recommend.mjs?v=0.22.6'
 import {openLedger,memoryLedger} from './store.mjs?v=0.22.0'
 import {startSync,firebaseSdk} from './cloud.mjs?v=0.22.0'
 import {KEYS,keyAllowed,applyKey} from './keypad.mjs?v=0.22.5'
@@ -141,19 +142,21 @@ async function submit(e){
 function renderFeedback(){
  document.body.dataset.view='feedback'
  const p=state(),e=attempt
- const chosen=solution.rows.find(m=>m.name===e.method)
- const suggested=solution.rows.find(m=>m.name!==e.method&&!(m.name==='Simplification'&&m.text.includes('no smaller factor'))&&!(m.name==='Doubling and halving'&&m.text.includes('odd'))&&!(m.name==='Factorisation'&&m.text.includes('would not help')))||solution.rows[0]
+ const chosen=solution.rows.find(m=>m.name===e.method)||{name:e.method,text:e.method==='Memorised'?(e.ok?'You recalled the answer directly.':'You recalled an answer, but it was not correct this time.'):e.method==='Not sure'?'You were not sure which strategy you used.':'You used a method that was not listed.'}
+ const best=recommend(t,q,solution),same=chosen.name===best.name&&chosen.text===best.text
  work.innerHTML='<div class="row stats"><span>Question '+questionNumber+' · '+seconds(e.time)+'</span><span>Level '+level+' of 5</span></div>'+
  '<div class="result '+(e.ok?'good':'notice')+'" role="status"><b>'+ (e.ok?'Correct!':'Let’s look at it together.')+'</b><div>'+esc(q.prompt)+' = <strong>'+esc(q.answer)+(q.type==='percentage'?'%':'')+'</strong></div>'+(!e.ok?'<small>Your answer: '+esc(e.answer)+'</small>':'')+'<small>Strategy: '+esc(e.method)+(e.assisted?' · With help':'')+'</small></div>'+
  (p.level!==level?'<p class="level-change">Next question: Level '+p.level+'</p>':'')+
  '<button class="primary next" id="next">Next question</button>'+
- '<div class="feedback-approach"><h2>'+ (chosen?'Your approach':'Suggested approach')+'</h2>'+methodCard(chosen||suggested)+'</div>'+
+ '<div class="feedback-approach'+(same?' same-approach':'')+'">'+
+ (same?'':'<section class="chosen-approach"><h2>Your approach</h2>'+methodCard(chosen)+'</section>')+
+ '<section class="best-approach"><h2>'+(same?'Your approach · Best approach':'Best approach')+'</h2>'+methodCard(best,true)+'<p class="best-reason"><strong>Why?</strong> '+esc(best.why)+'</p></section></div>'+
  '<div class="panel-tools feedback-tools"><button type="button" id="lesson">Explore this question</button><button type="button" id="compare">Compare methods</button></div>'
  $('next').onclick=chooseNext
  $('lesson').onclick=()=>{study('Explore '+q.prompt,'<div id="explore"></div>');renderExplore($('explore'))}
- $('compare').onclick=()=>study('Compare methods · '+q.prompt,solution.rows.map(methodCard).join(''))
+ $('compare').onclick=()=>study('Compare methods · '+q.prompt,'<section class="best-approach"><h2>Best approach</h2>'+methodCard(best,true)+'<p class="best-reason"><strong>Why?</strong> '+esc(best.why)+'</p></section><h2>Other ways</h2>'+solution.rows.filter(m=>m.name!==best.name||m.text!==best.text).map(m=>methodCard(m)).join(''))
 }
-function methodCard(m){return m?'<article class="method-card"><strong>'+esc(m.name)+'</strong><p>'+esc(m.text)+'</p></article>':''}
+function methodCard(m,best=false){return m?'<article class="method-card'+(best?' recommended':'')+'"><strong>'+esc(m.name)+'</strong><p>'+esc(m.text)+'</p></article>':''}
 function bar(parts,labels){
  const total=parts.reduce((a,b)=>a+b,0)||1
  return '<div class="split-bar" role="img" aria-label="'+esc(labels.join(', '))+'">'+parts.map((n,i)=>n?'<div class="part p'+i+'" style="flex-basis:'+100*n/total+'%"></div>':'').join('')+'</div><div class="bar-labels">'+labels.map((l,i)=>'<span class="label-'+i+'">'+esc(l)+'</span>').join('')+'</div>'

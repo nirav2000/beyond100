@@ -110,6 +110,7 @@ jobs:
           node arithmetic/engine.test.mjs
           node arithmetic/progress.test.mjs
           node arithmetic/keypad.test.mjs
+          node arithmetic/recommend.test.mjs
           node --check lab-shell.mjs
           node --check counting-lab/visuals.mjs
           node --check discovery-map/app.mjs

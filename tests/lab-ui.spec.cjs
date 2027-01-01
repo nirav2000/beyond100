@@ -14,7 +14,7 @@ test('lab links are independent responsive boxes, no overlap at phone or tablet 
 test('standalone lab headers share breadcrumbs, current version and responsive stage menus',async({page})=>{
  for(const path of ['arithmetic/','counting-lab/','measurement-lab/?stage=1','question-mastery/','discovery-map/']){
   await page.goto(base+path);await expect(page.locator('.b100-lab-header .b100-breadcrumb')).toBeVisible();
-  await expect(page.locator('[data-b100-release]')).toHaveText('v0.22.5');
+  await expect(page.locator('[data-b100-release]')).toHaveText('v0.22.6');
   for(const width of [390,834]){await page.setViewportSize({width,height:850});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();}
   await page.locator('.b100-lab-menu summary').click();await expect(page.locator('.b100-menu-items a').first()).toBeVisible();await page.keyboard.press('Escape');await expect(page.locator('.b100-lab-menu')).not.toHaveAttribute('open','');
  }
@@ -51,6 +51,9 @@ test('strategy first, continuous arithmetic, dynamic explanations and persisted 
   await expect(page.locator('#check')).toBeEnabled()
   await page.click('#check')
   await expect(page.locator('.result')).toContainText('Correct!')
+  await expect(page.locator('.chosen-approach')).toContainText('Memorised')
+  await expect(page.locator('.best-approach .method-card')).toBeVisible()
+  await expect(page.locator('.best-reason')).toContainText('Why?')
   await page.locator('#lesson').click()
   await expect(page.locator('#explore')).toContainText('make '+a)
   await expect(page.locator('#explore .model-count')).toContainText('× '+b)
@@ -75,6 +78,12 @@ test('strategy first, continuous arithmetic, dynamic explanations and persisted 
   await page.getByRole('radio',{name:'Not sure',exact:true}).check()
   await page.click('#check')
   await expect(page.locator('.result')).toContainText(prompt)
+  await expect(page.locator('.chosen-approach')).toContainText('Not sure')
+  await expect(page.locator('.best-approach .method-card')).toBeVisible()
+  await expect(page.locator('.best-reason')).toContainText('Why?')
+  await page.locator('#compare').click()
+  await expect(page.locator('#study-content .best-approach')).toContainText('Best approach')
+  await page.locator('[data-close="study-dialog"]').click()
   await page.locator('#lesson').click()
   await expect(page.locator('#explore')).not.toBeEmpty()
   await page.locator('[data-close="study-dialog"]').click()

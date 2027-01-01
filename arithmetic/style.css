@@ -250,3 +250,22 @@ form[data-entry=keypad] #answer{cursor:pointer;caret-color:transparent;user-sele
  body[data-view=practice] #work:has(form[data-entry=keypad]) .hero{margin:7px 0 7px}
  form[data-entry=keypad] .answer-row{margin-top:6px}
 }
+
+/* Strategy comparison: show the recommended route without hiding the learner's choice. */
+.feedback-approach{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+.feedback-approach.same-approach{grid-template-columns:1fr}
+.feedback-approach section{min-width:0}
+.best-approach h2{color:var(--accent)}
+.method-card.recommended{border-color:#679887;background:#2c3c36}
+.best-reason{font-size:13px;line-height:1.4;color:#d4e7df;margin:8px 2px 0;overflow-wrap:anywhere}
+.best-reason strong{color:var(--accent)}
+#study-content .best-approach h2{margin:8px 0}
+@media(max-width:640px){
+ .feedback-approach{grid-template-columns:1fr;gap:0}
+ .feedback-approach h2{margin:8px 0 4px;font-size:15px}
+ .feedback-approach .method-card{font-size:14px;padding:8px 10px}
+ .best-reason{font-size:13px;margin:5px 2px 0}
+}
+@media(max-width:640px) and (max-height:600px){
+ body[data-view=practice] main:has(form[data-entry=keypad]){padding-bottom:max(2px,env(safe-area-inset-bottom))}
+}
