@@ -14,7 +14,7 @@ test('lab links are independent responsive boxes, no overlap at phone or tablet 
 test('standalone lab headers share breadcrumbs, current version and responsive stage menus',async({page})=>{
  for(const path of ['arithmetic/','counting-lab/','measurement-lab/?stage=1','question-mastery/','discovery-map/']){
   await page.goto(base+path);await expect(page.locator('.b100-lab-header .b100-breadcrumb')).toBeVisible();
-  await expect(page.locator('[data-b100-release]')).toHaveText('v0.22.6');
+  await expect(page.locator('[data-b100-release]')).toHaveText('v0.22.7');
   for(const width of [390,834]){await page.setViewportSize({width,height:850});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();}
   await page.locator('.b100-lab-menu summary').click();await expect(page.locator('.b100-menu-items a').first()).toBeVisible();await page.keyboard.press('Escape');await expect(page.locator('.b100-lab-menu')).not.toHaveAttribute('open','');
  }
@@ -173,12 +173,13 @@ test.describe('in-app maths keypad on touch devices',()=>{
    for(let i=0;i<19;i++){
     await page.selectOption('#skill',String(i))
     const before=await page.locator('#answer').boundingBox()
-    expect(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1)).toBeTruthy()
+    const strategyBounds=await page.evaluate(()=>({height:document.documentElement.scrollHeight,viewport:innerHeight,workBottom:document.querySelector('#work').getBoundingClientRect().bottom,hero:document.querySelector('.hero').getBoundingClientRect().height,header:document.querySelector('header').getBoundingClientRect().height,strategies:document.querySelector('.strategies').getBoundingClientRect().height}))
+    expect(strategyBounds.height,JSON.stringify({viewport,skill:i,strategyBounds})).toBeLessThanOrEqual(strategyBounds.viewport+1)
     await page.getByRole('radio',{name:'Memorised',exact:true}).click()
     await expect(page.locator('#practice-form')).toHaveAttribute('data-stage','keys')
     const after=await page.locator('#answer').boundingBox()
     expect(Math.abs(before.y-after.y)).toBeLessThan(2)
-    expect(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1&&document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy()
+    expect(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1&&document.documentElement.scrollWidth<=innerWidth+1),JSON.stringify({viewport,skill:i,stage:'keys'})).toBeTruthy()
     expect(await page.locator('.math-key').evaluateAll(es=>es.every(e=>e.getBoundingClientRect().height>=43.9))).toBeTruthy()
     const slash=page.locator('[data-key="/"]')
     if([4,5,6,7,8,9,10,12,14].includes(i))await expect(slash).toBeEnabled()

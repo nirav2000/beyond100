@@ -269,3 +269,26 @@ form[data-entry=keypad] #answer{cursor:pointer;caret-color:transparent;user-sele
 @media(max-width:640px) and (max-height:600px){
  body[data-view=practice] main:has(form[data-entry=keypad]){padding-bottom:max(2px,env(safe-area-inset-bottom))}
 }
+
+/* Compact practice on short phones; retain 44px targets and avoid redundant skill labels. */
+@media(max-width:640px) and (max-height:600px){
+ header.b100-lab-header{padding-top:max(2px,env(safe-area-inset-top));padding-bottom:2px}
+ main,body[data-view=practice] main:has(form[data-entry=keypad]){margin-top:2px;padding-bottom:max(2px,env(safe-area-inset-bottom))}
+ body[data-view=practice] #work,body[data-view=practice] #work:has(form[data-entry=keypad]){margin-top:3px;padding:6px 8px 3px}
+ body[data-view=practice] .stats{gap:2px 4px;line-height:1.15;font-size:12px}
+ body[data-view=practice] #work .hero,body[data-view=practice] #work:has(form[data-entry=keypad]) .hero{margin:4px 0 5px}
+ body[data-view=practice] .hero small{display:none}
+ body[data-view=practice] legend{font-size:15px;margin-bottom:3px}
+ body[data-view=practice] .strategies{gap:3px 4px}
+ body[data-view=practice] .strategy{padding:3px 5px;line-height:1.12}
+ body[data-view=practice] .answer-row,body[data-view=practice] form[data-entry=keypad] .answer-row{margin:4px 0 1px}
+ body[data-view=practice] .panel-tools{margin-top:0}
+ body[data-view=practice] .panel-tools button{padding:3px 2px;line-height:1.15}
+ body[data-view=practice] .keypad-heading{margin-bottom:3px}
+ body[data-view=practice] .keypad-grid{gap:3px 4px}
+}
+@media(max-width:360px) and (max-height:600px){
+ body[data-view=practice] .stats{font-size:11px}
+ body[data-view=practice] .strategy{font-size:12px;gap:4px}
+ body[data-view=practice] .strategy input[type=radio]{width:16px;height:16px;flex-basis:16px}
+}
