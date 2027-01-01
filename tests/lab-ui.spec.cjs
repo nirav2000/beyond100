@@ -14,7 +14,7 @@ test('lab links are independent responsive boxes, no overlap at phone or tablet 
 test('standalone lab headers share breadcrumbs, current version and responsive stage menus',async({page})=>{
  for(const path of ['arithmetic/','counting-lab/','measurement-lab/?stage=1','question-mastery/','discovery-map/']){
   await page.goto(base+path);await expect(page.locator('.b100-lab-header .b100-breadcrumb')).toBeVisible();
-  await expect(page.locator('[data-b100-release]')).toHaveText('v0.21.0');
+  await expect(page.locator('[data-b100-release]')).toHaveText('v0.22.0');
   for(const width of [390,834]){await page.setViewportSize({width,height:850});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();}
   await page.locator('.b100-lab-menu summary').click();await expect(page.locator('.b100-menu-items a').first()).toBeVisible();await page.keyboard.press('Escape');await expect(page.locator('.b100-lab-menu')).not.toHaveAttribute('open','');
  }
@@ -33,30 +33,59 @@ test('counting card manipulation and visual connections work without revealing i
  await page.locator('[data-stage="practice"]').click();await expect(page.locator('.math-meaning')).toHaveCount(0);await expect(page.locator('#answer')).toBeVisible();
 });
 
-test('adaptive arithmetic saves recall and changes level',async({page})=>{
+test('strategy first, continuous arithmetic, dynamic explanations and persisted progress',async({page})=>{
  await page.setViewportSize({width:390,height:850})
  await page.goto(base+'arithmetic/')
- for(let i=0;i<5;i++){
-  const [a,b]=(await page.locator('.hero strong').innerText()).split(' ÷ ').map(Number)
+ await expect(page.locator('#answer')).toBeVisible()
+ await expect(page.locator('#check')).toBeDisabled()
+ await expect(page.getByRole('radio',{name:'Memorised',exact:true})).toBeVisible()
+ await expect(page.locator('.hero')).not.toContainText('Work it out')
+ for(let i=0;i<6;i++){
+  const prompt=await page.locator('.hero strong').innerText()
+  const [a,b]=prompt.split(' ÷ ').map(Number)
   expect(a%b).toBe(0)
   await page.fill('#answer',String(a/b))
-  await page.click('form button')
-  await page.getByText('Memorised',{exact:true}).click()
-  await page.click('#next')
+  await expect(page.locator('#check')).toBeDisabled()
+  await page.getByRole('radio',{name:'Memorised',exact:true}).check()
+  await expect(page.locator('#check')).toBeEnabled()
+  await page.click('#check')
+  await expect(page.locator('.result')).toContainText('Correct!')
+  await page.locator('#lesson > summary').click()
+  await expect(page.locator('#explore')).toContainText('make '+a)
+  await expect(page.locator('#explore .model-count')).toContainText('× '+b)
+  await page.locator('#next').click()
  }
+ await expect(page.locator('.stats')).toContainText('Question 7')
  await expect(page.locator('.stats')).toContainText('Level 2')
  await page.reload()
+ await expect(page.locator('#answer')).toBeVisible()
+ await expect(page.locator('.stats')).toContainText('Question 7')
  await page.click('#progress')
  await expect(page.locator('main')).toContainText('Memorised')
+ await expect(page.locator('main')).toContainText('Median correct time')
+ await expect(page.locator('.trend-bar')).toHaveCount(6)
+ await page.click('#progress')
  for(let i=0;i<19;i++){
   await page.selectOption('#skill',String(i))
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy()
+  const prompt=await page.locator('.hero strong').innerText()
   await page.fill('#answer','0')
-  await page.click('form button')
-  await page.getByText('Memorised',{exact:true}).click()
+  await page.getByRole('radio',{name:'Not sure',exact:true}).check()
+  await page.click('#check')
+  await expect(page.locator('.result')).toContainText(prompt)
+  await page.locator('#lesson > summary').click()
+  await expect(page.locator('#explore')).not.toBeEmpty()
   await page.click('#next')
  }
- await page.locator('#lesson > summary').click()
- await page.click('#less')
- await expect(page.locator('#count')).toContainText('342')
+ await page.selectOption('#skill','0')
+ await page.locator('#help-model > summary').click()
+ await page.click('#reveal-help')
+ await expect(page.locator('#help-warning .model-count')).toBeVisible()
+ await page.locator('#help-model > summary').click()
+ await page.fill('#answer','0')
+ await page.getByRole('radio',{name:'Not sure',exact:true}).check()
+ await page.click('#check')
+ await expect(page.locator('.result')).toContainText('With help')
+ await page.click('#progress')
+ await expect(page.locator('.history').first()).toContainText('With help')
 })

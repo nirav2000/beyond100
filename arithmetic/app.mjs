@@ -1,63 +1,176 @@
-import {topics,generate,mark,record} from './engine.mjs'
-const $=id=>document.getElementById(id), work=$('work'),key='b100.arithmetic.1'
-let data={},t=0,q,start,hiddenAt,showing=false,previous=''
-try{data=JSON.parse(localStorage.getItem(key))||{};t=data.skill??0}catch{}
-function save(){try{localStorage.setItem(key,JSON.stringify(data))}catch{$('storage').textContent='Storage unavailable. This session will be lost on reload.'}}
-const state=()=>data[t]??={level:1,right:0,total:0,batch:[],history:[]}
-$('skill').innerHTML=topics.map((s,i)=>'<option value="'+i+'">'+s+'</option>').join('')
-$('skill').value=t
-$('skill').onchange=e=>{t=data.skill=Number(e.target.value);save();next()}
-function pause(){if(!hiddenAt)hiddenAt=performance.now()}
-function resume(){if(hiddenAt){start+=performance.now()-hiddenAt;hiddenAt=0}}
-document.onvisibilitychange=()=>document.hidden?pause():resume()
-$('lesson').ontoggle=()=>{if($('lesson').open)pause();else resume()}
-function next(){
- showing=false
- $('lesson').open=false
- $('progress').textContent='Progress'
+import {topics,generate,mark} from './engine.mjs'
+import {summarize,speedTarget,median} from './progress.mjs?v=0.22.0'
+import {strategies,definitions,modelFor} from './explain.mjs?v=0.22.0'
+import {openLedger,memoryLedger} from './store.mjs?v=0.22.0'
+import {startSync,firebaseSdk} from './cloud.mjs?v=0.22.0'
+const $=id=>document.getElementById(id),work=$('work')
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+const pct=(n,d)=>d?Math.round(100*n/d)+'%':'—'
+const seconds=n=>n==null?'—':n.toFixed(1)+'s'
+const title=t=>topics[t]
+const names=['Memorised','Another method','Not sure']
+let t=0,ledger,events=[],sync,q,solution,level,questionNumber,previous='',showing=false,historyLimit=30,activeElapsed=0,clockStart=null,firstChoiceTime=null,assisted=false,finished=false,attempt=null,checking=false
+let chunk=crypto.randomUUID(),chunkCount=0
+try{t=Number(localStorage.getItem('b100.arithmetic.skill.v2')??JSON.parse(localStorage.getItem('b100.arithmetic.1')||'{}').skill??0)}catch{}
+if(!Number.isInteger(t)||t<0||t>=topics.length)t=0
+const state=(skill=t)=>summarize(events,skill)
+const hint=q=>({fraction:'Simplest fraction or whole number, e.g. 7/4 or 2',mixed:'Mixed number in simplest form, e.g. 1 3/4',percentage:'Percentage, e.g. 25%',number:t===11||t>=15?'Exact decimal or whole number':'Whole number'}[q.type])
+function pause(){if(clockStart!==null){activeElapsed+=performance.now()-clockStart;clockStart=null}}
+function resume(){if(clockStart===null&&!document.hidden&&!showing&&!finished&&!$('help-model')?.open)clockStart=performance.now()}
+const elapsed=()=>Math.max(0,Math.round((activeElapsed+(clockStart===null?0:performance.now()-clockStart))/100)/10)
+document.addEventListener('visibilitychange',()=>document.hidden?pause():resume())
+function updateStats(){
  const p=state()
- for(let i=0;i<30;i++){q=generate(t,p.level);if(q.prompt!==previous)break}
- previous=q.prompt
- const hint={fraction:'Simplest fraction or whole number, e.g. 7/4 or 2',mixed:'Mixed number in simplest form, e.g. 1 3/4',percentage:'Percentage, e.g. 25%',number:t>=15||t===11?'Exact decimal or whole number':'Whole number'}[q.type]
- work.innerHTML='<div class="row stats"><b>Level '+p.level+' of 5</b><span>'+p.right+' / '+p.total+' correct · Question '+(p.batch.length+1)+' of 5</span></div><div class="hero">'+(t>=8&&t<=14?topics[t]:'Work it out')+'<strong>'+q.prompt+'</strong></div><form><input id="answer" aria-label="Answer" autocomplete="off" required inputmode="'+(['mixed','fraction'].includes(q.type)?'text':'decimal')+'"><button class="primary">Check answer</button></form><small id="hint" role="status">'+hint+'</small>'
- $('answer').focus({preventScroll:true})
- start=performance.now();hiddenAt=0
- work.querySelector('form').onsubmit=e=>{
-  e.preventDefault()
-  const raw=$('answer').value,ok=mark(q,raw)
-  if(ok===null){$('hint').textContent='Check the format. '+hint;return}
-  const time=Math.round(((hiddenAt||performance.now())-start)/100)/10
-  const item={prompt:q.prompt,ok,time,level:p.level,method:'Unrecorded'}
-  p.history.unshift(item);p.history.length=Math.min(p.history.length,60)
-  record(p,ok,time,q.target);save()
-  work.innerHTML='<div class="stats">'+q.prompt+' · '+time+'s</div><h2>How did you work it out?</h2><div class="row" id="methods"></div><div id="feedback" aria-live="polite"></div>'
-  for(const method of q.methods){
-   const b=document.createElement('button');b.textContent=method;$('methods').append(b)
-   b.onclick=()=>{
-    item.method=method;save()
-    for(const btn of $('methods').children)btn.setAttribute('aria-pressed',String(btn===b))
-    $('feedback').innerHTML='<p class="'+(ok?'good':'notice')+'"><b>'+(ok?'Correct! ':'You entered '+raw.trim().replace(/[^0-9.,% /]/g,'')+'. ')+'</b>'+q.prompt+' = '+q.answer+(q.type==='percentage'?'%':'')+'</p>'+(p.level!==item.level?'<p>Next up · Level '+p.level+'</p>':'')+'<button class="primary" id="next">Next question →</button><h2>Worked example</h2>'+q.why.map(s=>'<article>'+s+'</article>').join('')
-    $('next').onclick=next
-   }
+ const top=$('live-stat')
+ if(top&&!finished)top.textContent=pct(p.right,p.total)+' correct · '+p.total+' answered'
+}
+async function reloadEvents(){events=await ledger.all();updateStats();if(showing)renderProgress()}
+function syncStatus(text,mode){$('sync-status').textContent=text;$('sync-status').dataset.state=mode}
+function newChunk(){if(chunkCount>=40){chunk=crypto.randomUUID();chunkCount=0}chunkCount++;return chunk}
+function chooseNext(){
+ pause();showing=false;finished=false;assisted=false;checking=false;attempt=null;firstChoiceTime=null
+ $('progress').textContent='Progress'
+ const p=state();level=p.level;questionNumber=p.total+1
+ for(let i=0;i<30;i++){q=generate(t,level);if(q.prompt!==previous)break}
+ previous=q.prompt;solution=strategies(t,q)
+ const options=[...solution.options,...names]
+ work.innerHTML='<div class="row stats"><span>Question '+questionNumber+' · Level '+level+' of 5</span><span id="live-stat">'+pct(p.right,p.total)+' correct · '+p.total+' answered</span></div>'+
+ '<div class="hero">'+(t>=8&&t<=14?'<small>'+esc(title(t))+'</small>':'')+'<strong>'+esc(q.prompt)+'</strong></div>'+
+ '<form id="practice-form"><fieldset><legend>Which strategy would you choose?</legend><div class="strategies">'+options.map((s,i)=>'<label class="strategy"><input type="radio" name="strategy" value="'+esc(s)+'" required><span>'+esc(s)+'</span></label>').join('')+'</div></fieldset>'+
+ '<details class="method-guide"><summary>What do the strategies mean?</summary><dl>'+options.filter(s=>!['Another method','Not sure'].includes(s)).map(s=>'<dt>'+esc(s)+'</dt><dd>'+esc(definitions[s])+'</dd>').join('')+'</dl></details>'+
+ '<label class="sr-only" for="answer">Your answer</label><input id="answer" placeholder="Your answer" aria-describedby="hint" autocomplete="off" required inputmode="'+(['mixed','fraction'].includes(q.type)?'text':'decimal')+'"><small id="hint" role="status">'+esc(hint(q))+'</small>'+
+ '<button class="primary" type="submit" id="check" disabled>Check my approach</button></form><details id="help-model" class="help"><summary>Need help with this question?</summary><div id="help-warning"><p>You can explore the answer first. We will record this as a supported attempt.</p><button id="reveal-help" type="button">Show a worked example</button></div></details>'
+ const form=$('practice-form'),answer=$('answer'),check=$('check')
+ const ready=()=>{check.disabled=checking||!answer.value.trim()||!form.querySelector('input[name="strategy"]:checked')}
+ form.addEventListener('change',e=>{if(e.target.name==='strategy'&&firstChoiceTime===null)firstChoiceTime=elapsed();ready()})
+ answer.addEventListener('input',ready)
+ form.addEventListener('submit',submit)
+ $('help-model').addEventListener('toggle',()=>{if($('help-model')?.open)pause();else resume()})
+ $('reveal-help').onclick=()=>{assisted=true;renderExplore($('help-warning'))}
+ activeElapsed=0;clockStart=null;resume()
+}
+async function submit(e){
+ e.preventDefault();if(checking||finished)return
+ const raw=$('answer').value.trim(),method=$('practice-form').querySelector('input[name="strategy"]:checked')?.value
+ if(!method)return
+ const ok=mark(q,raw)
+ if(ok===null){$('hint').textContent='Check the format. '+hint(q);$('answer').focus();return}
+ const time=elapsed();pause();checking=true;$('check').disabled=true;$('skill').disabled=true;$('progress').disabled=true
+ const row={id:crypto.randomUUID(),chunk:newChunk(),kind:'attempt',skill:t,at:Date.now(),prompt:q.prompt,expected:q.answer,answer:raw.slice(0,100),ok,time,choiceTime:firstChoiceTime,level,method,assisted}
+ try{await ledger.add(row);await reloadEvents()}
+ catch(e){events.push(row);syncStatus('Could not save this answer on the device','error')}
+ attempt=row;finished=true;checking=false;$('skill').disabled=false;$('progress').disabled=false
+ renderFeedback()
+ void sync?.flush()
+}
+function renderFeedback(){
+ const p=state(),e=attempt
+ const chosen=solution.rows.find(m=>m.name===e.method)
+ const suggested=solution.rows.find(m=>m.name!==e.method&&!(m.name==='Simplification'&&m.text.includes('no smaller factor'))&&!(m.name==='Doubling and halving'&&m.text.includes('odd'))&&!(m.name==='Factorisation'&&m.text.includes('would not help')))||solution.rows[0]
+ work.innerHTML='<div class="row stats"><span>Question '+questionNumber+' · '+seconds(e.time)+'</span><span>Level '+level+' of 5</span></div><div class="hero"><strong>'+esc(q.prompt)+'</strong></div>'+
+ '<div class="result '+(e.ok?'good':'notice')+'" role="status"><b>'+ (e.ok?'Correct!':'Let’s look at it together.')+'</b><div>'+esc(q.prompt)+' = <strong>'+esc(q.answer)+(q.type==='percentage'?'%':'')+'</strong></div>'+(!e.ok?'<small>Your answer: '+esc(e.answer)+'</small>':'')+'<small>Strategy: '+esc(e.method)+(e.assisted?' · With help':'')+'</small></div>'+
+ (p.level!==level?'<p class="level-change">Next question: Level '+p.level+'</p>':'')+
+ '<button class="primary next" id="next">Next question</button>'+
+ '<h2>'+ (chosen?'Your approach':'Suggested approach')+'</h2>'+ (chosen?methodCard(chosen):methodCard(suggested))+
+ (chosen&&suggested&&suggested.name!==chosen.name?'<h2>Another useful approach</h2>'+methodCard(suggested):'')+
+ '<details id="lesson"><summary>Explore this question</summary><div id="explore"></div></details>'+
+ '<details class="help"><summary>Compare all methods</summary>'+solution.rows.map(methodCard).join('')+'</details>'
+ $('next').onclick=chooseNext;renderExplore($('explore'))
+}
+function methodCard(m){return m?'<article class="method-card"><strong>'+esc(m.name)+'</strong><p>'+esc(m.text)+'</p></article>':''}
+function bar(parts,labels){
+ const total=parts.reduce((a,b)=>a+b,0)||1
+ return '<div class="split-bar" role="img" aria-label="'+esc(labels.join(', '))+'">'+parts.map((n,i)=>n?'<div class="part p'+i+'" style="flex-basis:'+100*n/total+'%"></div>':'').join('')+'</div><div class="bar-labels">'+labels.map((l,i)=>'<span class="label-'+i+'">'+esc(l)+'</span>').join('')+'</div>'
+}
+function fractionValue(s){
+ const v=s.trim().replace(/%$/,'')
+ if(s.endsWith('%'))return Number(v)/100
+ if(v.includes('/')){const x=v.split(' '),[n,d]=x.at(-1).split('/').map(Number);return (x.length===2?Number(x[0]):0)+n/d}
+ return Number(v)
+}
+function valueBar(label){
+ const v=fractionValue(label);if(!Number.isFinite(v)||v<0)return ''
+ const full=Math.floor(v),part=v-full
+ return '<div class="value-bar"><b>'+esc(label)+'</b>'+ (full?'<span class="whole-count">'+full+' whole'+(full===1?'':'s')+'</span>':'')+ (part>1e-10?bar([part,1-part],['Part of a whole','Rest of the whole']):!full?bar([0,1],['0','1 whole']):'')+'</div>'
+}
+function renderExplore(el){
+ if(!el)return
+ const m=modelFor(t,q)
+ if(m.kind==='groups'){
+  let groups=m.groups
+  el.innerHTML='<p>Each block is one group of '+m.size+'. Adjust the number of groups to make '+m.goal+'.</p><div class="blocks" role="img"></div><p class="model-count" aria-live="polite"></p><div class="row"><button type="button" class="less">Remove '+m.size+'</button><button type="button" class="more">Add '+m.size+'</button></div>'+methodCard(solution.rows.find(s=>s.name==='Compensation'))
+  const draw=()=>{
+   const grid=el.querySelector('.blocks'),max=Math.max(m.groups,m.answer,groups)
+   grid.innerHTML=Array.from({length:max},(_,i)=>'<span class="'+(i>=groups?'off':'')+'">'+m.size+'</span>').join('')
+   grid.setAttribute('aria-label',groups+' groups of '+m.size)
+   el.querySelector('.model-count').textContent=groups+' × '+m.size+' = '+groups*m.size+(groups===m.answer?' · You made the target!':'')
+   el.querySelector('.less').disabled=groups===0;el.querySelector('.more').disabled=groups>=Math.max(m.groups,m.answer)+10
   }
+  el.querySelector('.less').onclick=()=>{groups--;draw()};el.querySelector('.more').onclick=()=>{groups++;draw()};draw();return
  }
+ if(m.kind==='partition'){el.innerHTML='<p>Break one factor into two parts. The two coloured groups make the same product.</p>'+bar(m.parts,m.labels)+'<p>'+esc(q.prompt)+' = <strong>'+esc(m.result)+'</strong></p>'+methodCard(solution.rows.find(s=>s.name==='Partitioning'));return}
+ if(m.kind==='compensate'){
+  let moved=false
+  const redraw=()=>{
+   const a=moved?(m.plus?m.a-m.d:m.a+m.d):m.a,b=moved?m.r:m.b
+   el.innerHTML='<p>'+ (m.plus?'Move between the two parts. The total stays the same.':'Shift both numbers equally. The gap stays the same.')+'</p>'+
+   (m.plus?bar([a,b],[String(a),String(b)]):bar([b,a-b],['First '+b,'Gap '+(a-b)]))+
+   '<p class="model-count">'+a+' '+(m.plus?'+':'−')+' '+b+' = '+esc(q.answer)+'</p><button type="button" class="shift">'+ (moved?'Reset':m.plus?'Move '+m.d+' to the second number':'Add '+m.d+' to both numbers')+'</button>'+methodCard(solution.rows[0])
+   el.querySelector('.shift').onclick=()=>{moved=!moved;redraw()}
+  };redraw();return
+ }
+ if(m.kind==='decimal'){el.innerHTML='<p>Scale the numbers to whole numbers and then account for their place values.</p>'+methodCard(solution.rows[0]);return}
+ const inputs=q.prompt.split(/ [×÷+−] /)
+ el.innerHTML='<p>See the values as whole units and parts of a whole.</p>'+inputs.map(valueBar).join('')+'<div class="result-model"><small>Answer</small>'+valueBar(q.answer+(q.type==='percentage'?'%':''))+'</div>'+methodCard(solution.rows[0])
 }
-$('progress').onclick=()=>{
- if(showing)return next()
- showing=true;$('progress').textContent='Practise'
- work.innerHTML='<h2>Progress by skill</h2><p>Every five answers, move up with at least four correct and a median correct time within the target. Two or fewer correct moves you down one level. Take your time, there is no countdown.</p>'+topics.map((name,i)=>{
- const p=data[i]
- if(!p?.total)return ''
- const last=p.last
- return '<article><b>'+name+'</b> · Level '+p.level+' · '+p.right+'/'+p.total+' correct<br><small>Target '+generate(i,p.level).target+'s'+(last?' · Last set at level '+last.level+' · '+last.right+'/5'+(last.median===null?'':' · median '+last.median.toFixed(1)+'s'):'')+'</small></article>'
- }).join('')+'<h2>'+topics[t]+' · Recent answers</h2>'+ (state().history.map(h=>'<article>'+h.prompt+' · '+(h.ok?'Correct':'Incorrect')+' · '+h.time+'s<br><small>Level '+h.level+' · '+h.method+'</small></article>').join('')||'No answers yet.')
+function trend(p){
+ const samples=p.history.filter(e=>e.assisted!==true&&Number.isFinite(e.time)).slice(-20)
+ if(!samples.length)return ''
+ const max=Math.max(1,...samples.map(e=>e.time))
+ const current=samples.slice(-10),prior=samples.slice(0,-10)
+ const stats=list=>pct(list.filter(e=>e.ok).length,list.length)+' correct · '+seconds(median(list.filter(e=>e.ok).map(e=>e.time)))+' median correct time'
+ return '<h2>Answer speed over time</h2><p class="progress-note">Last '+samples.length+' unassisted or earlier recorded answers, from oldest to newest. Heights show response time; level and strategy are in Recent answers.</p>'+
+ '<div class="trend" role="img" aria-label="'+esc(samples.map(e=>e.prompt+': '+seconds(e.time)+(e.ok?' correct':' incorrect')).join(', '))+'">'+samples.map(e=>'<span class="trend-column" title="'+esc(e.prompt+' · '+seconds(e.time)+' · '+e.method)+'"><span class="trend-bar '+(e.ok?'pass':'miss')+'" style="height:'+Math.max(3,100*e.time/max)+'%"></span></span>').join('')+'</div>'+
+ '<div class="row trend-key"><span>Oldest</span><span>Most recent</span></div><div class="row trend-key"><span><i class="dot pass"></i> Correct</span><span><i class="dot miss"></i> Incorrect</span><span>Scale: 0–'+seconds(max)+'</span></div>'+
+ (prior.length?'<p class="progress-note">Previous '+prior.length+': '+stats(prior)+'</p>':'')+'<p class="progress-note">Latest '+current.length+': '+stats(current)+'</p>'
 }
-let groups=20
-function draw(){
- $('blocks').innerHTML=Array.from({length:20},(_,i)=>'<span class="'+(i>=groups?'off':'')+'">18</span>').join('')
- $('count').textContent=groups+' × 18 = '+groups*18+(groups===19?' ✓ You made 342!':'')
- $('less').disabled=!groups;$('more').disabled=groups===20
+function renderProgress(){
+ const p=state(),rows=p.history.slice().reverse()
+ work.innerHTML='<div class="row progress-heading"><h1>Arithmetic progress</h1><button id="refresh" type="button">Sync now</button></div>'+
+ '<div class="skill-grid">'+topics.map((name,i)=>{const s=state(i);return '<button class="skill-card" type="button" data-skill="'+i+'" aria-pressed="'+(i===t)+'"><strong>'+esc(name)+'</strong><span>Level '+s.level+' · '+s.total+' answered</span><span>'+pct(s.right,s.total)+' correct'+(s.median!==null?' · '+seconds(s.median):'')+'</span></button>'}).join('')+'</div>'+
+ '<h2>'+esc(title(t))+'</h2><div class="metrics"><div><small>Accuracy</small><strong>'+pct(p.right,p.total)+'</strong><small>'+p.right+' / '+p.total+'</small></div><div><small>Median correct time</small><strong>'+seconds(p.median)+'</strong><small>Independent and earlier records</small></div><div><small>Level</small><strong>'+p.level+' / 5</strong><small>Target '+speedTarget(t,p.level)+'s</small></div></div>'+
+ '<p class="progress-note">Independent attempts: '+p.independentRight+' / '+p.independent+' correct. Difficulty is reviewed continuously once there are five independent answers at the current level. '+(p.last?'Recent window: '+p.last.right+'/5 correct · '+seconds(p.last.median)+' median.':'')+'</p>'+
+ trend(p)+
+ '<h2>Strategies used</h2>'+ (Object.keys(p.methods).length?'<div class="table-wrap"><table><thead><tr><th>Strategy</th><th>Used</th><th>Correct</th><th>Median time*</th></tr></thead><tbody>'+Object.entries(p.methods).sort((a,b)=>b[1].total-a[1].total).map(([name,m])=>'<tr><td>'+esc(name)+'</td><td>'+m.total+'</td><td>'+pct(m.right,m.total)+'</td><td>'+seconds(median(m.times))+'</td></tr>').join('')+'</tbody></table></div><small>*Correct, unassisted or earlier attempts; strategy is self-reported.</small>':'<p>No strategies recorded yet.</p>')+
+ '<h2>Recent answers</h2>'+ (rows.length?rows.slice(0,historyLimit).map(e=>'<article class="history"><div class="row"><strong>'+esc(e.prompt)+'</strong><span class="'+(e.ok?'correct':'incorrect')+'">'+(e.ok?'Correct':'Incorrect')+'</span></div><small>'+esc(e.method)+' · '+seconds(e.time)+' · Level '+e.level+(e.assisted?' · With help':'')+(e.at?' · '+new Date(e.at).toLocaleString('en-GB'):' · Earlier untimestamped answer')+'</small>'+ (e.answer!=null&&!e.ok?'<p>Entered '+esc(e.answer)+' · Expected '+esc(e.expected)+'</p>':'')+'</article>').join(''):'<p>No answers yet.</p>')+
+ (p.total>rows.length?'<p class="progress-note">'+(p.total-rows.length)+' earlier answers are included in totals only. The previous version retained just the last 60 detailed answers per skill.</p>':'')+
+ (rows.length>historyLimit?'<button type="button" id="more-history">Show more answers</button>':'')
+ $('refresh').onclick=()=>void sync?.refresh()
+ work.querySelectorAll('[data-skill]').forEach(b=>b.onclick=()=>{t=Number(b.dataset.skill);$('skill').value=t;saveSkill();historyLimit=30;renderProgress()})
+ if($('more-history'))$('more-history').onclick=()=>{historyLimit+=30;renderProgress()}
 }
-$('less').onclick=()=>{groups--;draw()}
-$('more').onclick=()=>{groups++;draw()}
-draw();next()
+function saveSkill(){try{localStorage.setItem('b100.arithmetic.skill.v2',String(t))}catch{}}
+async function boot(){
+ try{ledger=await openLedger()}catch{ledger=memoryLedger();$('storage').textContent='Browser storage is unavailable. Sign in to sync before closing.'}
+ events=await ledger.all()
+ $('skill').innerHTML=topics.map((s,i)=>'<option value="'+i+'">'+esc(s)+'</option>').join('')
+ $('skill').value=t
+ $('skill').onchange=e=>{t=Number(e.target.value);saveSkill();historyLimit=30;if(showing)renderProgress();else chooseNext()}
+ $('progress').onclick=()=>{if(showing){chooseNext();return}pause();showing=true;historyLimit=30;$('progress').textContent='Practise';renderProgress()}
+ ledger.onChange(()=>void reloadEvents())
+ sync=startSync({ledger,status:syncStatus,onChange:reloadEvents,onAuth:active=>{$('auth-details').hidden=active;$('auth-error').textContent=''},loadSdk:firebaseSdk,resolveLearner:async()=>{
+  if(typeof window.BEYOND100_RESOLVE_LEARNER!=='function')throw Error('Learner resolver unavailable')
+  return window.BEYOND100_RESOLVE_LEARNER()
+ }})
+ window.addEventListener('online',()=>{void sync.refresh()})
+ window.addEventListener('offline',()=>void sync.offline())
+ $('sign-in').onsubmit=async e=>{
+  e.preventDefault();$('auth-error').textContent='Signing in…';$('sign-in-button').disabled=true
+  try{await sync.signIn($('email').value.trim(),$('password').value);$('password').value='';$('auth-details').open=false}
+  catch(e){$('auth-error').textContent='Sign-in could not be completed. Check your existing parent Firebase account and try again.'}
+  finally{$('sign-in-button').disabled=false}
+ }
+ $('retry-sync').onclick=()=>void sync.refresh()
+ chooseNext();void sync.init()
+}
+void boot()

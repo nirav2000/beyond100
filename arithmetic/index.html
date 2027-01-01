@@ -1,19 +1,14 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Arithmetic · Maths Thinking Lab</title>
-<link rel="stylesheet" href="../lab-ui.css?v=0.20.0"><script src="../versions-data.js"></script><link rel="stylesheet" href="style.css"></head><body><header class="b100-lab-header"><div class="b100-header-row"><div class="b100-header-heading"><div class="b100-breadcrumb" role="navigation" aria-label="Breadcrumb"><a href="../">Beyond100</a><span class="b100-sep" aria-hidden="true">/</span><a href="../?lab=1">Maths Thinking Lab</a><span class="b100-sep" aria-hidden="true">/</span><span aria-current="page">Arithmetic</span></div><div class="b100-header-title">Arithmetic</div></div><div class="b100-header-actions"><details class="b100-lab-menu"><summary>Labs</summary><div class="b100-menu-items"><a href="../?lab=1">Maths Thinking Lab</a><a href="../discovery-map/">Discovery Map</a><a href="../counting-lab/">Counting Choices</a><a href="./" aria-current="page">Arithmetic</a><a href="../measurement-lab/">Measurement Discovery</a><a href="../question-mastery/">Question Mastery</a></div></details><small class="b100-release" data-b100-release>v0.21.0</small></div></div>
+<link rel="stylesheet" href="../lab-ui.css?v=0.20.0"><script src="../versions-data.js"></script><link rel="stylesheet" href="style.css?v=0.22.0"></head><body><header class="b100-lab-header"><div class="b100-header-row"><div class="b100-header-heading"><div class="b100-breadcrumb" role="navigation" aria-label="Breadcrumb"><a href="../">Beyond100</a><span class="b100-sep" aria-hidden="true">/</span><a href="../?lab=1">Maths Thinking Lab</a><span class="b100-sep" aria-hidden="true">/</span><span aria-current="page">Arithmetic</span></div><div class="b100-header-title">Arithmetic</div></div><div class="b100-header-actions"><details class="b100-lab-menu"><summary>Labs</summary><div class="b100-menu-items"><a href="../?lab=1">Maths Thinking Lab</a><a href="../discovery-map/">Discovery Map</a><a href="../counting-lab/">Counting Choices</a><a href="./" aria-current="page">Arithmetic</a><a href="../measurement-lab/">Measurement Discovery</a><a href="../question-mastery/">Question Mastery</a></div></details><small class="b100-release" data-b100-release>v0.22.0</small></div></div>
 </header>
 <main>
-<nav><label>Skill <select id="skill"></select></label><button id="progress">Progress</button></nav>
-<section id="work"></section>
-<details id="lesson"><summary>Explore 342 ÷ 18</summary>
-<p>Ten groups of 18 make 180. Double that to get 20 groups. How many groups must you remove to leave 342?</p>
-<div id="blocks"></div>
-<p id="count" aria-live="polite"></p>
-<button id="less">Remove 18</button> <button id="more">Add 18</button>
-<details><summary>Compare methods</summary>
-<p><b>Compensation</b> · 360 − 342 = 18. Remove one whole group, leaving 20 − 1 = 19 groups.</p>
-<p><b>Simplification</b> · Group the items into bundles of six. There are 57 bundles and each group needs three bundles. 57 ÷ 3 = 19.</p>
-<p><b>Factorisation</b> · 18 = 9 × 2. Make 38 groups of nine, then pair them to get 19 groups of eighteen.</p>
-<p><b>Partitioning</b> · 342 = 180 + 162. That gives 10 + 9 groups.</p>
-</details></details>
-<footer id="storage">Progress stays in this browser on this device.</footer>
-</main><script type="module" src="app.mjs"></script><script type="module" src="../lab-shell.mjs?v=0.20.0"></script></body></html>
+<nav class="practice-nav"><label for="skill">Skill <select id="skill" aria-label="Skill"></select></label><button type="button" id="progress">Progress</button></nav>
+<div class="sync-row"><span id="sync-status" role="status" data-state="local">Loading saved progress…</span><button type="button" id="retry-sync">Sync now</button></div>
+<details id="auth-details" class="auth"><summary>Sign in to sync</summary><p>Use your existing parent Firebase account to sync Sai’s progress across devices.</p><form id="sign-in"><label>Email<input type="email" id="email" autocomplete="username" required></label><label>Password<input type="password" id="password" autocomplete="current-password" required></label><button class="primary" id="sign-in-button">Sign in &amp; sync</button><p id="auth-error" role="status"></p></form></details>
+<section id="work" aria-label="Arithmetic practice"><p>Loading practice…</p></section>
+<footer id="storage">Answers save to this device first. When signed in, they sync with Sai’s Firebase learner profile.</footer>
+</main>
+<script src="../cloud-config.js"></script>
+<script>window.FIREBASE_USAGE_APP="beyond100";</script><script src="https://nirav2000.github.io/Apps/firebase-usage-monitor.js"></script>
+<script type="module" src="../learner-profile.js"></script>
+<script type="module" src="app.mjs?v=0.22.0"></script><script type="module" src="../lab-shell.mjs?v=0.20.0"></script></body></html>

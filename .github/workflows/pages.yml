@@ -107,6 +107,8 @@ jobs:
           node --check counting-lab/app.mjs
           node --check counting-lab/engine.mjs
           node counting-lab/engine.test.mjs
+          node arithmetic/engine.test.mjs
+          node arithmetic/progress.test.mjs
           node --check lab-shell.mjs
           node --check counting-lab/visuals.mjs
           node --check discovery-map/app.mjs
