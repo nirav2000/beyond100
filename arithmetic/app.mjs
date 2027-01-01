@@ -3,6 +3,7 @@ import {summarize,speedTarget,median} from './progress.mjs?v=0.22.0'
 import {strategies,definitions,modelFor} from './explain.mjs?v=0.22.0'
 import {openLedger,memoryLedger} from './store.mjs?v=0.22.0'
 import {startSync,firebaseSdk} from './cloud.mjs?v=0.22.0'
+import {KEYS,keyAllowed,applyKey} from './keypad.mjs?v=0.22.5'
 const $=id=>document.getElementById(id),work=$('work')
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const pct=(n,d)=>d?Math.round(100*n/d)+'%':'—'
@@ -11,6 +12,15 @@ const title=t=>topics[t]
 const names=['Memorised','Another method','Not sure']
 let t=0,ledger,events=[],sync,q,solution,level,questionNumber,previous='',showing=false,historyLimit=30,activeElapsed=0,clockStart=null,firstChoiceTime=null,assisted=false,finished=false,attempt=null,checking=false
 let chunk=crypto.randomUUID(),chunkCount=0
+const entryKey='b100.arithmetic.entry.v1'
+let preferredEntry
+try{preferredEntry=localStorage.getItem(entryKey)}catch{}
+const touchDevice=()=>matchMedia('(pointer: coarse)').matches||/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
+const keypadByDefault=()=>preferredEntry==='keypad'||preferredEntry!=='keyboard'&&touchDevice()
+function saveEntry(mode){preferredEntry=mode===(touchDevice()?'keypad':'keyboard')?null:mode;try{if(preferredEntry)localStorage.setItem(entryKey,preferredEntry);else localStorage.removeItem(entryKey)}catch{}}
+function keypadMarkup(skill,type){
+ return '<div id="keypad-panel"><div id="keypad-heading" class="keypad-heading" aria-live="polite">Enter your answer</div><div class="keypad-grid" role="group" aria-label="Maths keypad">'+KEYS.map(([key,label,name])=>'<button type="button" class="math-key'+(key==='clear'||key==='backspace'?' key-action':'')+'" data-key="'+esc(key)+'" aria-label="'+esc(name)+'"'+(!keyAllowed(skill,type,key)?' disabled':'')+'>'+esc(label)+'</button>').join('')+'</div></div>'
+}
 try{t=Number(localStorage.getItem('b100.arithmetic.skill.v2')??JSON.parse(localStorage.getItem('b100.arithmetic.1')||'{}').skill??0)}catch{}
 if(!Number.isInteger(t)||t<0||t>=topics.length)t=0
 const state=(skill=t)=>summarize(events,skill)
@@ -40,7 +50,7 @@ function openHelp(){
 function updateKeyboard(){
  const vv=window.visualViewport
  const active=document.activeElement?.id==='answer'
- const open=active&&vv&&vv.height<window.innerHeight*.78
+ const open=active&&!$('answer')?.readOnly&&vv&&vv.height<window.innerHeight*.78
  document.body.classList.toggle('keyboard-entry',!!open)
 }
 function newChunk(){if(chunkCount>=40){chunk=crypto.randomUUID();chunkCount=0}chunkCount++;return chunk}
@@ -52,26 +62,64 @@ function chooseNext(){
  for(let i=0;i<30;i++){q=generate(t,level);if(q.prompt!==previous)break}
  previous=q.prompt;solution=strategies(t,q)
  const options=[...solution.options,...names]
+ const custom=keypadByDefault(),inputMode=['mixed','fraction'].includes(q.type)?'text':'decimal'
  work.innerHTML='<div class="row stats"><span id="question-stat">Question '+questionNumber+' · Level '+level+' of 5</span><span id="live-stat">'+pct(p.right,p.total)+' correct · '+p.total+' answered</span></div>'+
  '<div class="hero">'+(t>=8&&t<=14?'<small>'+esc(title(t))+'</small>':'')+'<strong>'+esc(q.prompt)+'</strong></div>'+
- '<form id="practice-form"><fieldset><legend>Which strategy would you choose?</legend><div class="strategies">'+options.map((s,i)=>'<label class="strategy"><input type="radio" name="strategy" value="'+esc(s)+'" required><span>'+esc(s)+'</span></label>').join('')+'</div></fieldset>'+
+ '<form id="practice-form"><div class="entry-slot"><fieldset><legend>Which strategy would you choose?</legend><div class="strategies">'+options.map((s,i)=>'<label class="strategy"><input type="radio" name="strategy" value="'+esc(s)+'" required><span>'+esc(s)+'</span></label>').join('')+'</div></fieldset>'+keypadMarkup(t,q.type)+'</div>'+
  '<button type="button" class="keyboard-strategy" id="keyboard-strategy"></button>'+
- '<div class="answer-row"><label class="sr-only" for="answer">Your answer</label><input id="answer" placeholder="Your answer" aria-describedby="hint" autocomplete="off" required inputmode="'+(['mixed','fraction'].includes(q.type)?'text':'decimal')+'">'+
+ '<div class="answer-row"><label class="sr-only" for="answer">Your answer</label><input id="answer" placeholder="Your answer" aria-describedby="hint" autocomplete="off" required inputmode="'+(custom?'none':inputMode)+'"'+(custom?' readonly':'')+'> '+
  '<button class="primary" type="submit" id="check" aria-label="Check my approach" disabled><span class="check-full">Check my approach</span><span class="check-short" aria-hidden="true">Check</span></button></div><small id="hint" role="status">'+esc(hint(q))+'</small></form>'+
- '<div class="panel-tools"><button type="button" id="method-guide">Strategy guide</button><button type="button" id="help-model">Need help?</button></div>'
- const form=$('practice-form'),answer=$('answer'),check=$('check')
- const ready=()=>{
-  const method=form.querySelector('input[name="strategy"]:checked')?.value
-  check.disabled=checking||!answer.value.trim()||!method
-  $('keyboard-strategy').textContent=method?'Strategy: '+method+' · Change':'Choose a strategy'
+ '<div class="panel-tools"><button type="button" id="method-guide">Strategy guide</button><button type="button" id="entry-switch">Keypad</button><button type="button" id="help-model">Need help?</button></div>'
+ const form=$('practice-form'),answer=$('answer'),check=$('check'),field=form.querySelector('fieldset'),keys=$('keypad-panel')
+ let keypadMode=custom,keyStage=false
+ const method=()=>form.querySelector('input[name="strategy"]:checked')?.value
+ function ready(){
+  const chosen=method()
+  check.disabled=checking||!answer.value.trim()||!chosen
+  $('keyboard-strategy').textContent=chosen?'Strategy: '+chosen+' · Change':'Choose a strategy'
+  $('keypad-heading').textContent=chosen?'Strategy: '+chosen:'Enter your answer'
+  $('keypad-heading').title=chosen?'Strategy: '+chosen:'Enter your answer'
  }
- ready()
+ function layout({focus=false}={}){
+  form.dataset.entry=keypadMode?'keypad':'keyboard'
+  form.dataset.stage=keypadMode&&keyStage?'keys':'strategy'
+  const active=keypadMode&&keyStage
+  field.inert=active;keys.inert=!active
+  field.setAttribute('aria-hidden',String(active));keys.setAttribute('aria-hidden',String(!active))
+  answer.readOnly=keypadMode;answer.inputMode=keypadMode?'none':inputMode
+  $('method-guide').textContent=active?(method()?'Change strategy':'Choose strategy'):'Strategy guide'
+  $('entry-switch').textContent=keypadMode?'Keyboard':'Keypad'
+  $('entry-switch').setAttribute('aria-label',keypadMode?'Use system keyboard':'Use in-app maths keypad')
+  ready()
+  if(focus){const target=active?keys.querySelector('.math-key:not([disabled])'):field.querySelector('input:checked')||field.querySelector('input');target?.focus({preventScroll:true})}
+ }
+ function showKeys({focus=false}={}){if(!keypadMode)return;keyStage=true;layout({focus})}
+ function pressKey(key){
+  if(!keypadMode||!keyStage||checking||finished)return
+  const value=applyKey(answer.value,key,t,q.type)
+  if(value!==answer.value){answer.value=value;$('hint').textContent=hint(q);ready()}
+ }
+ layout()
  for(const button of [check,$('keyboard-strategy')])button.addEventListener('pointerdown',e=>{if(document.body.classList.contains('keyboard-entry'))e.preventDefault()})
  $('keyboard-strategy').onclick=()=>{answer.blur();document.body.classList.remove('keyboard-entry');form.querySelector('input[name="strategy"]:checked')?.focus()}
  form.addEventListener('change',e=>{if(e.target.name==='strategy'&&firstChoiceTime===null)firstChoiceTime=elapsed();ready()})
+ field.addEventListener('click',e=>{const input=e.target.closest('input[name="strategy"]');if(input?.checked&&keypadMode){if(firstChoiceTime===null)firstChoiceTime=elapsed();showKeys({focus:e.detail===0})}})
  answer.addEventListener('input',ready)
+ answer.addEventListener('click',()=>showKeys())
+ keys.addEventListener('click',e=>{const button=e.target.closest('[data-key]');if(button&&!button.disabled)pressKey(button.dataset.key)})
+ form.addEventListener('keydown',e=>{
+  if(!keypadMode||!keyStage||e.metaKey||e.ctrlKey||e.altKey)return
+  if(e.key==='Enter'&&e.target===answer){e.preventDefault();if(!check.disabled)form.requestSubmit();return}
+  const key=e.key==='Backspace'?'backspace':e.key==='Delete'?'clear':e.key
+  if(keyAllowed(t,q.type,key)&&!(key===' '&&e.target.tagName==='BUTTON')){e.preventDefault();pressKey(key)}
+ })
  form.addEventListener('submit',submit)
- $('method-guide').onclick=()=>study('What do the strategies mean?',definitionsMarkup(options))
+ $('method-guide').onclick=()=>{if(keypadMode&&keyStage){keyStage=false;layout({focus:true})}else study('What do the strategies mean?',definitionsMarkup(options))}
+ $('entry-switch').onclick=()=>{
+  answer.blur();document.body.classList.remove('keyboard-entry')
+  keypadMode=!keypadMode;keyStage=keypadMode
+  saveEntry(keypadMode?'keypad':'keyboard');layout()
+ }
  $('help-model').onclick=openHelp
  answer.addEventListener('focus',updateKeyboard);answer.addEventListener('blur',()=>document.body.classList.remove('keyboard-entry'))
  activeElapsed=0;clockStart=null;resume()
@@ -81,7 +129,7 @@ async function submit(e){
  const raw=$('answer').value.trim(),method=$('practice-form').querySelector('input[name="strategy"]:checked')?.value
  if(!method)return
  const ok=mark(q,raw)
- if(ok===null){$('hint').textContent='Check the format. '+hint(q);$('answer').focus();return}
+ if(ok===null){$('hint').textContent='Check the format. '+hint(q);if(!$('answer').readOnly)$('answer').focus();return}
  const time=elapsed();pause();$('answer').blur();document.body.classList.remove('keyboard-entry');checking=true;$('check').disabled=true;$('skill').disabled=true;$('progress').disabled=true
  const row={id:crypto.randomUUID(),chunk:newChunk(),kind:'attempt',skill:t,at:Date.now(),prompt:q.prompt,expected:q.answer,answer:raw.slice(0,100),ok,time,choiceTime:firstChoiceTime,level,method,assisted}
  try{await ledger.add(row);await reloadEvents()}

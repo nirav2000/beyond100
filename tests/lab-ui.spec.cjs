@@ -14,7 +14,7 @@ test('lab links are independent responsive boxes, no overlap at phone or tablet 
 test('standalone lab headers share breadcrumbs, current version and responsive stage menus',async({page})=>{
  for(const path of ['arithmetic/','counting-lab/','measurement-lab/?stage=1','question-mastery/','discovery-map/']){
   await page.goto(base+path);await expect(page.locator('.b100-lab-header .b100-breadcrumb')).toBeVisible();
-  await expect(page.locator('[data-b100-release]')).toHaveText('v0.22.4');
+  await expect(page.locator('[data-b100-release]')).toHaveText('v0.22.5');
   for(const width of [390,834]){await page.setViewportSize({width,height:850});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();}
   await page.locator('.b100-lab-menu summary').click();await expect(page.locator('.b100-menu-items a').first()).toBeVisible();await page.keyboard.press('Escape');await expect(page.locator('.b100-lab-menu')).not.toHaveAttribute('open','');
  }
@@ -119,4 +119,62 @@ test('arithmetic skills fit one practice screen on iPhone, iPad and desktop',asy
  await expect(page.locator('#sync-status')).toBeVisible()
  await page.locator('[data-close="sync-dialog"]').click()
  await expect(page.locator('#answer')).toBeVisible()
+})
+
+test.describe('in-app maths keypad on touch devices',()=>{
+ test.use({hasTouch:true,isMobile:true,viewport:{width:390,height:650}})
+ test('keypad opens after strategy selection, accepts answers and preserves the layout',async({page})=>{
+  await page.goto(base+'arithmetic/')
+  await expect(page.locator('#practice-form')).toHaveAttribute('data-entry','keypad')
+  await expect(page.locator('#answer')).toHaveAttribute('inputmode','none')
+  await expect(page.locator('#answer')).toHaveAttribute('readonly','')
+  const [a,b]=(await page.locator('.hero strong').innerText()).split(' ÷ ').map(Number)
+  const before=await page.locator('#answer').boundingBox()
+  await page.getByRole('radio',{name:'Memorised',exact:true}).click()
+  await expect(page.locator('#practice-form')).toHaveAttribute('data-stage','keys')
+  await expect(page.locator('#keypad-panel')).toBeVisible()
+  const after=await page.locator('#answer').boundingBox()
+  expect(Math.abs(before.y-after.y)).toBeLessThan(2)
+  for(const digit of String(a/b))await page.locator('[data-key="'+digit+'"]').click()
+  await expect(page.locator('#answer')).toHaveValue(String(a/b))
+  await page.locator('[data-key="backspace"]').click()
+  await page.locator('[data-key="clear"]').click()
+  await expect(page.locator('#answer')).toHaveValue('')
+  for(const digit of String(a/b))await page.locator('[data-key="'+digit+'"]').click()
+  await page.locator('#method-guide').click()
+  await expect(page.locator('#practice-form')).toHaveAttribute('data-stage','strategy')
+  await page.getByRole('radio',{name:'Compensation',exact:true}).click()
+  await expect(page.locator('#answer')).toHaveValue(String(a/b))
+  await page.locator('#check').click()
+  await expect(page.locator('.result')).toContainText('Correct!')
+  await page.locator('#next').click()
+  await expect(page.locator('#practice-form')).toHaveAttribute('data-stage','strategy')
+  await expect(page.locator('#answer')).toHaveValue('')
+  await page.locator('#entry-switch').click()
+  await expect(page.locator('#answer')).not.toHaveAttribute('readonly','')
+  await page.reload()
+  await expect(page.locator('#practice-form')).toHaveAttribute('data-entry','keyboard')
+ })
+ test('all 19 skills fit in both keypad and strategy stages at short phone sizes',async({page})=>{
+  test.setTimeout(120000)
+  await page.goto(base+'arithmetic/')
+  await expect(page.locator('#practice-form')).toHaveAttribute('data-entry','keypad')
+  for(const viewport of [{width:320,height:568},{width:375,height:550},{width:390,height:650},{width:667,height:375},{width:844,height:390}]){
+   await page.setViewportSize(viewport)
+   for(let i=0;i<19;i++){
+    await page.selectOption('#skill',String(i))
+    const before=await page.locator('#answer').boundingBox()
+    expect(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1)).toBeTruthy()
+    await page.getByRole('radio',{name:'Memorised',exact:true}).click()
+    await expect(page.locator('#practice-form')).toHaveAttribute('data-stage','keys')
+    const after=await page.locator('#answer').boundingBox()
+    expect(Math.abs(before.y-after.y)).toBeLessThan(2)
+    expect(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1&&document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy()
+    expect(await page.locator('.math-key').evaluateAll(es=>es.every(e=>e.getBoundingClientRect().height>=43.9))).toBeTruthy()
+    const slash=page.locator('[data-key="/"]')
+    if([4,5,6,7,8,9,10,12,14].includes(i))await expect(slash).toBeEnabled()
+    else await expect(slash).toBeDisabled()
+   }
+  }
+ })
 })
