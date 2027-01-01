@@ -14,7 +14,7 @@ test('lab links are independent responsive boxes, no overlap at phone or tablet 
 test('standalone lab headers share breadcrumbs, current version and responsive stage menus',async({page})=>{
  for(const path of ['arithmetic/','counting-lab/','measurement-lab/?stage=1','question-mastery/','discovery-map/']){
   await page.goto(base+path);await expect(page.locator('.b100-lab-header .b100-breadcrumb')).toBeVisible();
-  await expect(page.locator('[data-b100-release]')).toHaveText('v0.22.1');
+  await expect(page.locator('[data-b100-release]')).toHaveText('v0.22.2');
   for(const width of [390,834]){await page.setViewportSize({width,height:850});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();}
   await page.locator('.b100-lab-menu summary').click();await expect(page.locator('.b100-menu-items a').first()).toBeVisible();await page.keyboard.press('Escape');await expect(page.locator('.b100-lab-menu')).not.toHaveAttribute('open','');
  }
@@ -51,9 +51,10 @@ test('strategy first, continuous arithmetic, dynamic explanations and persisted 
   await expect(page.locator('#check')).toBeEnabled()
   await page.click('#check')
   await expect(page.locator('.result')).toContainText('Correct!')
-  await page.locator('#lesson > summary').click()
+  await page.locator('#lesson').click()
   await expect(page.locator('#explore')).toContainText('make '+a)
   await expect(page.locator('#explore .model-count')).toContainText('× '+b)
+  await page.locator('[data-close="study-dialog"]').click()
   await page.locator('#next').click()
  }
  await expect(page.locator('.stats')).toContainText('Question 7')
@@ -74,19 +75,48 @@ test('strategy first, continuous arithmetic, dynamic explanations and persisted 
   await page.getByRole('radio',{name:'Not sure',exact:true}).check()
   await page.click('#check')
   await expect(page.locator('.result')).toContainText(prompt)
-  await page.locator('#lesson > summary').click()
+  await page.locator('#lesson').click()
   await expect(page.locator('#explore')).not.toBeEmpty()
+  await page.locator('[data-close="study-dialog"]').click()
   await page.click('#next')
  }
  await page.selectOption('#skill','0')
- await page.locator('#help-model > summary').click()
+ await page.locator('#help-model').click()
  await page.click('#reveal-help')
  await expect(page.locator('#help-warning .model-count')).toBeVisible()
- await page.locator('#help-model > summary').click()
+ await page.locator('[data-close="study-dialog"]').click()
  await page.fill('#answer','0')
  await page.getByRole('radio',{name:'Not sure',exact:true}).check()
  await page.click('#check')
  await expect(page.locator('.result')).toContainText('With help')
  await page.click('#progress')
  await expect(page.locator('.history').first()).toContainText('With help')
+})
+
+test('arithmetic skills fit one practice screen on iPhone, iPad and desktop',async({page})=>{
+ test.setTimeout(120000)
+ await page.goto(base+'arithmetic/')
+ await expect(page.locator('#answer')).toBeVisible()
+ for(const viewport of [{width:320,height:568},{width:375,height:550},{width:390,height:650},{width:430,height:740},{width:844,height:390},{width:768,height:1024},{width:1280,height:720}]){
+  await page.setViewportSize(viewport)
+  for(let i=0;i<19;i++){
+   await page.selectOption('#skill',String(i))
+   const bounds=await page.evaluate(()=>{
+    const nodes=[...document.querySelectorAll('#work, #answer, #check, .strategy, .panel-tools, .practice-nav')]
+    return {viewport:innerHeight,height:document.documentElement.scrollHeight,width:document.documentElement.scrollWidth,screenWidth:innerWidth,visible:nodes.every(n=>{const r=n.getBoundingClientRect();return r.top>=-1&&r.left>=-1&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1}),tap:[...document.querySelectorAll('.strategy')].every(n=>n.getBoundingClientRect().height>=43.9)}
+   })
+   expect(bounds,JSON.stringify({viewport,skill:i,bounds})).toMatchObject({visible:true,tap:true})
+   expect(bounds.height,JSON.stringify({viewport,skill:i,bounds})).toBeLessThanOrEqual(bounds.viewport+1)
+   expect(bounds.width).toBeLessThanOrEqual(bounds.screenWidth+1)
+  }
+ }
+ await page.setViewportSize({width:320,height:568})
+ await page.locator('#method-guide').click()
+ await expect(page.locator('#study-dialog')).toBeVisible()
+ await page.locator('[data-close="study-dialog"]').click()
+ await page.locator('#sync-open').click()
+ await expect(page.locator('#sync-dialog')).toBeVisible()
+ await expect(page.locator('#sync-status')).toBeVisible()
+ await page.locator('[data-close="sync-dialog"]').click()
+ await expect(page.locator('#answer')).toBeVisible()
 })

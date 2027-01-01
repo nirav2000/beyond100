@@ -14,9 +14,9 @@ let chunk=crypto.randomUUID(),chunkCount=0
 try{t=Number(localStorage.getItem('b100.arithmetic.skill.v2')??JSON.parse(localStorage.getItem('b100.arithmetic.1')||'{}').skill??0)}catch{}
 if(!Number.isInteger(t)||t<0||t>=topics.length)t=0
 const state=(skill=t)=>summarize(events,skill)
-const hint=q=>({fraction:'Simplest fraction or whole number, e.g. 7/4 or 2',mixed:'Mixed number in simplest form, e.g. 1 3/4',percentage:'Percentage, e.g. 25%',number:t===11||t>=15?'Exact decimal or whole number':'Whole number'}[q.type])
+const hint=q=>({fraction:'Simplest fraction or whole number (e.g. 7/4, 2)',mixed:'Mixed number (simplest form, e.g. 1 3/4)',percentage:'Percentage, e.g. 25%',number:t===11||t>=15?'Exact decimal or whole number':'Whole number'}[q.type])
 function pause(){if(clockStart!==null){activeElapsed+=performance.now()-clockStart;clockStart=null}}
-function resume(){if(clockStart===null&&!document.hidden&&!showing&&!finished&&!$('help-model')?.open&&!$('auth-details')?.open)clockStart=performance.now()}
+function resume(){if(clockStart===null&&!document.hidden&&!showing&&!finished&&!$('study-dialog')?.open&&!$('sync-dialog')?.open)clockStart=performance.now()}
 const elapsed=()=>Math.max(0,Math.round((activeElapsed+(clockStart===null?0:performance.now()-clockStart))/100)/10)
 document.addEventListener('visibilitychange',()=>document.hidden?pause():resume())
 function updateStats(){
@@ -25,10 +25,28 @@ function updateStats(){
  if(top&&!finished&&!checking){top.textContent=pct(p.right,p.total)+' correct · '+p.total+' answered';questionNumber=p.total+1;$('question-stat').textContent='Question '+questionNumber+' · Level '+level+' of 5'+(p.level!==level?' · Next: level '+p.level:'')}
 }
 async function reloadEvents(){events=await ledger.all();updateStats();if(showing)renderProgress()}
-function syncStatus(text,mode){$('sync-status').textContent=text;$('sync-status').dataset.state=mode}
+function syncStatus(text,mode){
+ $('sync-status').textContent=text;$('sync-status').dataset.state=mode
+ $('sync-open').dataset.state=mode;$('sync-open').setAttribute('aria-label','Firebase sync: '+text)
+ $('sync-label').textContent=mode==='synced'?'Synced':mode==='pending'?'Sync…':'Sync'
+}
+function openDialog(id){pause();$(id).showModal()}
+function study(title,html){$('study-heading').textContent=title;$('study-content').innerHTML=html;openDialog('study-dialog')}
+function definitionsMarkup(options){return '<dl>'+options.filter(s=>!['Another method','Not sure'].includes(s)).map(s=>'<dt>'+esc(s)+'</dt><dd>'+esc(definitions[s])+'</dd>').join('')+'</dl>'}
+function openHelp(){
+ study('Need help with this question?','<div id="help-warning"><p>You can explore the answer first. This will be recorded as a supported attempt.</p><button id="reveal-help" type="button" class="primary">Show a worked example</button></div>')
+ $('reveal-help').onclick=()=>{assisted=true;renderExplore($('help-warning'))}
+}
+function updateKeyboard(){
+ const vv=window.visualViewport
+ const active=document.activeElement?.id==='answer'
+ const open=active&&vv&&vv.height<window.innerHeight*.78
+ document.body.classList.toggle('keyboard-entry',!!open)
+}
 function newChunk(){if(chunkCount>=40){chunk=crypto.randomUUID();chunkCount=0}chunkCount++;return chunk}
 function chooseNext(){
  pause();showing=false;finished=false;assisted=false;checking=false;attempt=null;firstChoiceTime=null
+ document.body.dataset.view='practice'
  $('progress').textContent='Progress'
  const p=state();level=p.level;questionNumber=p.total+1
  for(let i=0;i<30;i++){q=generate(t,level);if(q.prompt!==previous)break}
@@ -37,16 +55,25 @@ function chooseNext(){
  work.innerHTML='<div class="row stats"><span id="question-stat">Question '+questionNumber+' · Level '+level+' of 5</span><span id="live-stat">'+pct(p.right,p.total)+' correct · '+p.total+' answered</span></div>'+
  '<div class="hero">'+(t>=8&&t<=14?'<small>'+esc(title(t))+'</small>':'')+'<strong>'+esc(q.prompt)+'</strong></div>'+
  '<form id="practice-form"><fieldset><legend>Which strategy would you choose?</legend><div class="strategies">'+options.map((s,i)=>'<label class="strategy"><input type="radio" name="strategy" value="'+esc(s)+'" required><span>'+esc(s)+'</span></label>').join('')+'</div></fieldset>'+
- '<details class="method-guide"><summary>What do the strategies mean?</summary><dl>'+options.filter(s=>!['Another method','Not sure'].includes(s)).map(s=>'<dt>'+esc(s)+'</dt><dd>'+esc(definitions[s])+'</dd>').join('')+'</dl></details>'+
- '<label class="sr-only" for="answer">Your answer</label><input id="answer" placeholder="Your answer" aria-describedby="hint" autocomplete="off" required inputmode="'+(['mixed','fraction'].includes(q.type)?'text':'decimal')+'"><small id="hint" role="status">'+esc(hint(q))+'</small>'+
- '<button class="primary" type="submit" id="check" disabled>Check my approach</button></form><details id="help-model" class="help"><summary>Need help with this question?</summary><div id="help-warning"><p>You can explore the answer first. We will record this as a supported attempt.</p><button id="reveal-help" type="button">Show a worked example</button></div></details>'
+ '<button type="button" class="keyboard-strategy" id="keyboard-strategy"></button>'+
+ '<div class="answer-row"><label class="sr-only" for="answer">Your answer</label><input id="answer" placeholder="Your answer" aria-describedby="hint" autocomplete="off" required inputmode="'+(['mixed','fraction'].includes(q.type)?'text':'decimal')+'">'+
+ '<button class="primary" type="submit" id="check" aria-label="Check my approach" disabled><span class="check-full">Check my approach</span><span class="check-short" aria-hidden="true">Check</span></button></div><small id="hint" role="status">'+esc(hint(q))+'</small></form>'+
+ '<div class="panel-tools"><button type="button" id="method-guide">Strategy guide</button><button type="button" id="help-model">Need help?</button></div>'
  const form=$('practice-form'),answer=$('answer'),check=$('check')
- const ready=()=>{check.disabled=checking||!answer.value.trim()||!form.querySelector('input[name="strategy"]:checked')}
+ const ready=()=>{
+  const method=form.querySelector('input[name="strategy"]:checked')?.value
+  check.disabled=checking||!answer.value.trim()||!method
+  $('keyboard-strategy').textContent=method?'Strategy: '+method+' · Change':'Choose a strategy'
+ }
+ ready()
+ for(const button of [check,$('keyboard-strategy')])button.addEventListener('pointerdown',e=>{if(document.body.classList.contains('keyboard-entry'))e.preventDefault()})
+ $('keyboard-strategy').onclick=()=>{answer.blur();document.body.classList.remove('keyboard-entry');form.querySelector('input[name="strategy"]:checked')?.focus()}
  form.addEventListener('change',e=>{if(e.target.name==='strategy'&&firstChoiceTime===null)firstChoiceTime=elapsed();ready()})
  answer.addEventListener('input',ready)
  form.addEventListener('submit',submit)
- $('help-model').addEventListener('toggle',()=>{if($('help-model')?.open)pause();else resume()})
- $('reveal-help').onclick=()=>{assisted=true;renderExplore($('help-warning'))}
+ $('method-guide').onclick=()=>study('What do the strategies mean?',definitionsMarkup(options))
+ $('help-model').onclick=openHelp
+ answer.addEventListener('focus',updateKeyboard);answer.addEventListener('blur',()=>document.body.classList.remove('keyboard-entry'))
  activeElapsed=0;clockStart=null;resume()
 }
 async function submit(e){
@@ -55,7 +82,7 @@ async function submit(e){
  if(!method)return
  const ok=mark(q,raw)
  if(ok===null){$('hint').textContent='Check the format. '+hint(q);$('answer').focus();return}
- const time=elapsed();pause();checking=true;$('check').disabled=true;$('skill').disabled=true;$('progress').disabled=true
+ const time=elapsed();pause();$('answer').blur();document.body.classList.remove('keyboard-entry');checking=true;$('check').disabled=true;$('skill').disabled=true;$('progress').disabled=true
  const row={id:crypto.randomUUID(),chunk:newChunk(),kind:'attempt',skill:t,at:Date.now(),prompt:q.prompt,expected:q.answer,answer:raw.slice(0,100),ok,time,choiceTime:firstChoiceTime,level,method,assisted}
  try{await ledger.add(row);await reloadEvents()}
  catch(e){events.push(row);syncStatus('Could not save this answer on the device','error')}
@@ -64,18 +91,19 @@ async function submit(e){
  void sync?.flush()
 }
 function renderFeedback(){
+ document.body.dataset.view='feedback'
  const p=state(),e=attempt
  const chosen=solution.rows.find(m=>m.name===e.method)
  const suggested=solution.rows.find(m=>m.name!==e.method&&!(m.name==='Simplification'&&m.text.includes('no smaller factor'))&&!(m.name==='Doubling and halving'&&m.text.includes('odd'))&&!(m.name==='Factorisation'&&m.text.includes('would not help')))||solution.rows[0]
- work.innerHTML='<div class="row stats"><span>Question '+questionNumber+' · '+seconds(e.time)+'</span><span>Level '+level+' of 5</span></div><div class="hero"><strong>'+esc(q.prompt)+'</strong></div>'+
+ work.innerHTML='<div class="row stats"><span>Question '+questionNumber+' · '+seconds(e.time)+'</span><span>Level '+level+' of 5</span></div>'+
  '<div class="result '+(e.ok?'good':'notice')+'" role="status"><b>'+ (e.ok?'Correct!':'Let’s look at it together.')+'</b><div>'+esc(q.prompt)+' = <strong>'+esc(q.answer)+(q.type==='percentage'?'%':'')+'</strong></div>'+(!e.ok?'<small>Your answer: '+esc(e.answer)+'</small>':'')+'<small>Strategy: '+esc(e.method)+(e.assisted?' · With help':'')+'</small></div>'+
  (p.level!==level?'<p class="level-change">Next question: Level '+p.level+'</p>':'')+
  '<button class="primary next" id="next">Next question</button>'+
- '<h2>'+ (chosen?'Your approach':'Suggested approach')+'</h2>'+ (chosen?methodCard(chosen):methodCard(suggested))+
- (chosen&&suggested&&suggested.name!==chosen.name?'<h2>Another useful approach</h2>'+methodCard(suggested):'')+
- '<details id="lesson"><summary>Explore this question</summary><div id="explore"></div></details>'+
- '<details class="help"><summary>Compare all methods</summary>'+solution.rows.map(methodCard).join('')+'</details>'
- $('next').onclick=chooseNext;renderExplore($('explore'))
+ '<div class="feedback-approach"><h2>'+ (chosen?'Your approach':'Suggested approach')+'</h2>'+methodCard(chosen||suggested)+'</div>'+
+ '<div class="panel-tools feedback-tools"><button type="button" id="lesson">Explore this question</button><button type="button" id="compare">Compare methods</button></div>'
+ $('next').onclick=chooseNext
+ $('lesson').onclick=()=>{study('Explore '+q.prompt,'<div id="explore"></div>');renderExplore($('explore'))}
+ $('compare').onclick=()=>study('Compare methods · '+q.prompt,solution.rows.map(methodCard).join(''))
 }
 function methodCard(m){return m?'<article class="method-card"><strong>'+esc(m.name)+'</strong><p>'+esc(m.text)+'</p></article>':''}
 function bar(parts,labels){
@@ -135,6 +163,7 @@ function trend(p){
  (prior.length?'<p class="progress-note">Previous '+prior.length+': '+stats(prior)+'</p>':'')+'<p class="progress-note">Latest '+current.length+': '+stats(current)+'</p>'
 }
 function renderProgress(){
+ document.body.dataset.view='progress'
  const p=state(),rows=p.history.slice().reverse()
  work.innerHTML='<div class="row progress-heading"><h1>Arithmetic progress</h1><button id="refresh" type="button">Sync now</button></div>'+
  '<details class="skill-overview"><summary>All 19 skills</summary><div class="skill-grid">'+topics.map((name,i)=>{const s=state(i);return '<button class="skill-card" type="button" data-skill="'+i+'" aria-pressed="'+(i===t)+'"><strong>'+esc(name)+'</strong><span>Level '+s.level+' · '+s.total+' answered</span><span>'+pct(s.right,s.total)+' correct'+(s.median!==null?' · '+seconds(s.median):'')+'</span></button>'}).join('')+'</div></details>'+
@@ -164,7 +193,11 @@ async function boot(){
  }})
  window.addEventListener('online',()=>{void sync.refresh()})
  window.addEventListener('offline',()=>void sync.offline())
- $('auth-details').addEventListener('toggle',()=>{$('auth-details').open?pause():resume()})
+ $('sync-open').onclick=()=>openDialog('sync-dialog')
+ document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>$(b.dataset.close).close())
+ for(const id of ['study-dialog','sync-dialog'])$(id).addEventListener('close',()=>resume())
+ window.visualViewport?.addEventListener('resize',updateKeyboard)
+ window.addEventListener('resize',updateKeyboard)
  $('sign-in').onsubmit=async e=>{
   e.preventDefault();$('auth-error').textContent='Signing in…';$('sign-in-button').disabled=true
   try{await sync.signIn($('email').value.trim(),$('password').value);$('password').value='';$('auth-details').open=false}

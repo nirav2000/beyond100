@@ -95,3 +95,115 @@ footer{text-align:center;font-size:13px;line-height:1.5;margin:20px 0}
 .dot{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:3px}
 
 .b100-lab-header .b100-lab-menu summary{background:#292929;border-color:#545454}.b100-lab-header .b100-breadcrumb [aria-current=page]{color:#e4e4e4}.b100-lab-header .b100-menu-items a:hover,.b100-lab-header .b100-menu-items a[aria-current=page]{background:#3a4b45;color:#e6fff5}.skill-overview{border:1px solid var(--line);padding:5px 12px;background:#272727}
+
+/* One-screen practice. Supplemental explanations and account controls use dialogs. */
+header.b100-lab-header{padding:max(7px,env(safe-area-inset-top)) clamp(12px,3vw,24px) 7px;position:static}
+.b100-header-row{max-width:760px;flex-wrap:nowrap;gap:8px}
+.b100-header-heading{flex:1 1 auto}
+.b100-header-title{font-size:20px;margin:2px 0 0}
+.b100-header-actions{flex:0 0 auto;width:auto;gap:7px;flex-wrap:nowrap}
+.b100-lab-header .b100-lab-menu>summary{min-height:44px;padding:8px 10px}
+main{max-width:760px;margin:10px auto;padding:0 max(10px,env(safe-area-inset-left)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+.practice-nav{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center}
+.practice-nav label{min-width:0;display:block}
+.practice-nav select{width:100%;font-size:16px;min-height:44px;padding:6px 10px}
+.practice-nav button{min-height:44px;padding:6px 12px;font-size:14px}
+.sync-open{display:flex;align-items:center;justify-content:center;gap:6px}
+.sync-dot{height:8px;width:8px;flex:0 0 8px;border-radius:100%;background:var(--muted)}
+.sync-open[data-state=synced] .sync-dot{background:#93d8bc}
+.sync-open[data-state=pending] .sync-dot{background:var(--blue)}
+.sync-open[data-state=error] .sync-dot{background:var(--gold)}
+#work{padding:clamp(12px,2.5vw,24px);margin:8px 0 0;border-radius:20px;min-width:0}
+body[data-view=practice] #work{display:flex;flex-direction:column;gap:0}
+.stats{gap:4px 10px;font-size:13px;line-height:1.3}
+.hero{margin:14px 0 20px}
+.hero strong{font-size:clamp(25px,6vw,54px);line-height:1.15}
+.hero small{margin-bottom:4px;font-size:14px}
+legend{font-size:17px;line-height:1.3;margin:0 0 8px}
+.strategies{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 8px}
+.strategy{min-height:44px;border:1px solid #505050;background:#343434;padding:7px 9px;gap:8px;font-size:16px;line-height:1.2;overflow-wrap:anywhere;border-radius:10px}
+.strategy input[type=radio]{width:20px;height:20px;flex-basis:20px}
+.strategy input[type=radio]:checked::before{width:10px;height:10px}
+.strategy:has(input:checked){background:#3e514a;border-color:#8cd4ba}
+.answer-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;margin:12px 0 3px}
+#answer{font-size:19px;min-height:46px;padding:8px 12px;margin:0;min-width:0}
+#check{width:auto;min-height:46px;padding:8px 16px;white-space:nowrap;font-size:15px}
+#hint{margin:0 4px;font-size:12px;line-height:1.3;min-height:16px}
+.check-short{display:none}
+.panel-tools{display:flex;gap:6px;justify-content:space-between;align-items:center;margin-top:5px}
+.panel-tools button{min-height:44px;flex:1;background:transparent;border:0;color:var(--muted);padding:6px 4px;font-size:14px;font-weight:550;text-decoration:underline;text-underline-offset:3px}
+.panel-tools button:hover{color:#fff;background:#3a3a3a}
+.keyboard-strategy{display:none}
+dialog{box-sizing:border-box;width:min(560px,calc(100% - 24px));max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain;background:#252525;color:var(--ink);border:1px solid #646464;border-radius:18px;padding:16px 18px;box-shadow:0 16px 50px #0009}
+dialog::backdrop{background:#000b}
+.dialog-head{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:12px}
+.dialog-head h2{font-size:19px;margin:0;overflow-wrap:anywhere}
+.dialog-close{min-height:44px;padding:7px 12px}
+.dialog-note{font-size:13px;color:var(--muted);margin:12px 0 0}
+dialog .auth{margin:8px 0}
+body:has(dialog[open]){overflow:hidden}
+body[data-view=feedback] .result{padding:12px 14px;margin:12px 0 8px}
+body[data-view=feedback] .result div{font-size:clamp(21px,5vw,31px);line-height:1.3;font-weight:550}
+body[data-view=feedback] .result small{font-size:13px}
+body[data-view=feedback] .next{margin:4px 0;min-height:46px}
+.feedback-approach h2{font-size:16px;margin:12px 0 6px}
+.feedback-approach .method-card{padding:10px 12px;font-size:15px;margin:0;line-height:1.35}
+.feedback-tools #lesson{margin:0;background:transparent;border:0;padding:6px 4px}
+@media(max-width:640px){
+ .b100-header-heading{flex:1 1 auto}
+ .b100-header-actions{width:auto;flex:0 0 auto;justify-content:flex-end}
+ .b100-breadcrumb{display:none}
+ .b100-header-title{font-size:21px;margin:0}
+ .b100-menu-items{position:absolute;right:0;top:calc(100% + 6px)}
+ main{margin:7px auto 0}
+ .practice-nav button{padding:6px 10px}
+ #work{padding:12px}
+ .hero{margin:12px 0 14px}
+ .hero strong{font-size:clamp(25px,7.5vw,43px)}
+ .strategy{font-size:14px;gap:6px;padding:6px;min-height:44px}
+ .strategy input[type=radio]{width:18px;height:18px;flex-basis:18px}
+ #check{font-size:14px;padding:8px 12px}
+ .panel-tools button{font-size:13px}
+}
+@media(max-width:360px){
+ .b100-header-title{font-size:19px}
+ .practice-nav{gap:5px}
+ .practice-nav button{font-size:13px;padding:6px 8px}
+ .practice-nav select{font-size:16px;padding:5px 6px}
+ .stats{font-size:12px}
+ #work{padding:10px}
+ legend{font-size:16px}
+ .strategy{font-size:13px}
+ .check-full{display:none}.check-short{display:inline}
+ #check{padding:8px 21px}
+ #answer{font-size:16px}
+}
+@media(max-height:600px){
+ main{margin-top:5px}
+ #work{margin-top:5px;padding-top:10px;padding-bottom:6px}
+ .hero{margin:9px 0 11px}
+ .hero strong{font-size:clamp(24px,6.9vw,37px)}
+ .hero small{font-size:12px;margin-bottom:2px}
+ legend{margin-bottom:5px}
+ .strategies{gap:4px 6px}
+ .answer-row{margin-top:8px}
+ .panel-tools{margin-top:1px}
+}
+@media(min-width:641px) and (max-height:600px){
+ .strategies{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+body.keyboard-entry[data-view=practice] header,body.keyboard-entry[data-view=practice] .practice-nav,body.keyboard-entry[data-view=practice] fieldset,body.keyboard-entry[data-view=practice] .panel-tools{display:none}
+body.keyboard-entry[data-view=practice] #work{margin-top:0}
+body.keyboard-entry[data-view=practice] .keyboard-strategy{display:block;width:100%;min-height:44px;text-align:left;font-size:14px;color:var(--accent);margin:4px 0}
+@media(max-width:640px){.b100-menu-items{position:fixed;right:12px;left:auto;top:calc(max(7px,env(safe-area-inset-top)) + 51px)}}
+@media(orientation:landscape) and (min-width:600px) and (max-height:520px){
+ .b100-breadcrumb{display:none}
+ body[data-view=practice]:not(.keyboard-entry) #work{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);grid-template-areas:"stats stats" "hero form" "tools form";align-items:center;gap:4px 12px}
+ body[data-view=practice] .stats{grid-area:stats}
+ body[data-view=practice] .hero{grid-area:hero;margin:0}
+ #practice-form{grid-area:form}
+ body[data-view=practice] .panel-tools{grid-area:tools}
+ .strategies{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .strategy{font-size:13px;padding:5px 6px}
+ .hero strong{font-size:clamp(21px,4vw,37px)}
+}
