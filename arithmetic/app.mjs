@@ -16,13 +16,13 @@ if(!Number.isInteger(t)||t<0||t>=topics.length)t=0
 const state=(skill=t)=>summarize(events,skill)
 const hint=q=>({fraction:'Simplest fraction or whole number, e.g. 7/4 or 2',mixed:'Mixed number in simplest form, e.g. 1 3/4',percentage:'Percentage, e.g. 25%',number:t===11||t>=15?'Exact decimal or whole number':'Whole number'}[q.type])
 function pause(){if(clockStart!==null){activeElapsed+=performance.now()-clockStart;clockStart=null}}
-function resume(){if(clockStart===null&&!document.hidden&&!showing&&!finished&&!$('help-model')?.open)clockStart=performance.now()}
+function resume(){if(clockStart===null&&!document.hidden&&!showing&&!finished&&!$('help-model')?.open&&!$('auth-details')?.open)clockStart=performance.now()}
 const elapsed=()=>Math.max(0,Math.round((activeElapsed+(clockStart===null?0:performance.now()-clockStart))/100)/10)
 document.addEventListener('visibilitychange',()=>document.hidden?pause():resume())
 function updateStats(){
  const p=state()
  const top=$('live-stat')
- if(top&&!finished)top.textContent=pct(p.right,p.total)+' correct · '+p.total+' answered'
+ if(top&&!finished&&!checking){top.textContent=pct(p.right,p.total)+' correct · '+p.total+' answered';questionNumber=p.total+1;$('question-stat').textContent='Question '+questionNumber+' · Level '+level+' of 5'+(p.level!==level?' · Next: level '+p.level:'')}
 }
 async function reloadEvents(){events=await ledger.all();updateStats();if(showing)renderProgress()}
 function syncStatus(text,mode){$('sync-status').textContent=text;$('sync-status').dataset.state=mode}
@@ -34,7 +34,7 @@ function chooseNext(){
  for(let i=0;i<30;i++){q=generate(t,level);if(q.prompt!==previous)break}
  previous=q.prompt;solution=strategies(t,q)
  const options=[...solution.options,...names]
- work.innerHTML='<div class="row stats"><span>Question '+questionNumber+' · Level '+level+' of 5</span><span id="live-stat">'+pct(p.right,p.total)+' correct · '+p.total+' answered</span></div>'+
+ work.innerHTML='<div class="row stats"><span id="question-stat">Question '+questionNumber+' · Level '+level+' of 5</span><span id="live-stat">'+pct(p.right,p.total)+' correct · '+p.total+' answered</span></div>'+
  '<div class="hero">'+(t>=8&&t<=14?'<small>'+esc(title(t))+'</small>':'')+'<strong>'+esc(q.prompt)+'</strong></div>'+
  '<form id="practice-form"><fieldset><legend>Which strategy would you choose?</legend><div class="strategies">'+options.map((s,i)=>'<label class="strategy"><input type="radio" name="strategy" value="'+esc(s)+'" required><span>'+esc(s)+'</span></label>').join('')+'</div></fieldset>'+
  '<details class="method-guide"><summary>What do the strategies mean?</summary><dl>'+options.filter(s=>!['Another method','Not sure'].includes(s)).map(s=>'<dt>'+esc(s)+'</dt><dd>'+esc(definitions[s])+'</dd>').join('')+'</dl></details>'+
@@ -137,7 +137,7 @@ function trend(p){
 function renderProgress(){
  const p=state(),rows=p.history.slice().reverse()
  work.innerHTML='<div class="row progress-heading"><h1>Arithmetic progress</h1><button id="refresh" type="button">Sync now</button></div>'+
- '<div class="skill-grid">'+topics.map((name,i)=>{const s=state(i);return '<button class="skill-card" type="button" data-skill="'+i+'" aria-pressed="'+(i===t)+'"><strong>'+esc(name)+'</strong><span>Level '+s.level+' · '+s.total+' answered</span><span>'+pct(s.right,s.total)+' correct'+(s.median!==null?' · '+seconds(s.median):'')+'</span></button>'}).join('')+'</div>'+
+ '<details class="skill-overview"><summary>All 19 skills</summary><div class="skill-grid">'+topics.map((name,i)=>{const s=state(i);return '<button class="skill-card" type="button" data-skill="'+i+'" aria-pressed="'+(i===t)+'"><strong>'+esc(name)+'</strong><span>Level '+s.level+' · '+s.total+' answered</span><span>'+pct(s.right,s.total)+' correct'+(s.median!==null?' · '+seconds(s.median):'')+'</span></button>'}).join('')+'</div></details>'+
  '<h2>'+esc(title(t))+'</h2><div class="metrics"><div><small>Accuracy</small><strong>'+pct(p.right,p.total)+'</strong><small>'+p.right+' / '+p.total+'</small></div><div><small>Median correct time</small><strong>'+seconds(p.median)+'</strong><small>Independent and earlier records</small></div><div><small>Level</small><strong>'+p.level+' / 5</strong><small>Target '+speedTarget(t,p.level)+'s</small></div></div>'+
  '<p class="progress-note">Independent attempts: '+p.independentRight+' / '+p.independent+' correct. Difficulty is reviewed continuously once there are five independent answers at the current level. '+(p.last?'Recent window: '+p.last.right+'/5 correct · '+seconds(p.last.median)+' median.':'')+'</p>'+
  trend(p)+
@@ -164,6 +164,7 @@ async function boot(){
  }})
  window.addEventListener('online',()=>{void sync.refresh()})
  window.addEventListener('offline',()=>void sync.offline())
+ $('auth-details').addEventListener('toggle',()=>{$('auth-details').open?pause():resume()})
  $('sign-in').onsubmit=async e=>{
   e.preventDefault();$('auth-error').textContent='Signing in…';$('sign-in-button').disabled=true
   try{await sync.signIn($('email').value.trim(),$('password').value);$('password').value='';$('auth-details').open=false}

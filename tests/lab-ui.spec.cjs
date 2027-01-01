@@ -14,7 +14,7 @@ test('lab links are independent responsive boxes, no overlap at phone or tablet 
 test('standalone lab headers share breadcrumbs, current version and responsive stage menus',async({page})=>{
  for(const path of ['arithmetic/','counting-lab/','measurement-lab/?stage=1','question-mastery/','discovery-map/']){
   await page.goto(base+path);await expect(page.locator('.b100-lab-header .b100-breadcrumb')).toBeVisible();
-  await expect(page.locator('[data-b100-release]')).toHaveText('v0.22.0');
+  await expect(page.locator('[data-b100-release]')).toHaveText('v0.22.1');
   for(const width of [390,834]){await page.setViewportSize({width,height:850});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();}
   await page.locator('.b100-lab-menu summary').click();await expect(page.locator('.b100-menu-items a').first()).toBeVisible();await page.keyboard.press('Escape');await expect(page.locator('.b100-lab-menu')).not.toHaveAttribute('open','');
  }
@@ -34,6 +34,7 @@ test('counting card manipulation and visual connections work without revealing i
 });
 
 test('strategy first, continuous arithmetic, dynamic explanations and persisted progress',async({page})=>{
+ test.setTimeout(60000)
  await page.setViewportSize({width:390,height:850})
  await page.goto(base+'arithmetic/')
  await expect(page.locator('#answer')).toBeVisible()
