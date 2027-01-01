@@ -203,7 +203,14 @@ body.keyboard-entry[data-view=practice] .keyboard-strategy{display:block;width:1
  body[data-view=practice] .hero{grid-area:hero;margin:0}
  #practice-form{grid-area:form}
  body[data-view=practice] .panel-tools{grid-area:tools}
- .strategies{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .strategies{grid-template-columns:repeat(4,minmax(0,1fr))}
  .strategy{font-size:13px;padding:5px 6px}
  .hero strong{font-size:clamp(21px,4vw,37px)}
+}
+
+@media(orientation:landscape) and (min-width:600px) and (max-height:520px){
+ main{padding-bottom:max(3px,env(safe-area-inset-bottom));margin-bottom:0}
+ body[data-view=practice]:not(.keyboard-entry) #work{padding:8px 10px 6px;gap:2px 10px}
+ body[data-view=practice] .strategy{font-size:12px;gap:4px;padding:5px 4px}
+ body[data-view=practice] .strategy input[type=radio]{width:16px;height:16px;flex-basis:16px}
 }

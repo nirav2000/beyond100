@@ -14,7 +14,7 @@ test('lab links are independent responsive boxes, no overlap at phone or tablet 
 test('standalone lab headers share breadcrumbs, current version and responsive stage menus',async({page})=>{
  for(const path of ['arithmetic/','counting-lab/','measurement-lab/?stage=1','question-mastery/','discovery-map/']){
   await page.goto(base+path);await expect(page.locator('.b100-lab-header .b100-breadcrumb')).toBeVisible();
-  await expect(page.locator('[data-b100-release]')).toHaveText('v0.22.2');
+  await expect(page.locator('[data-b100-release]')).toHaveText('v0.22.3');
   for(const width of [390,834]){await page.setViewportSize({width,height:850});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();}
   await page.locator('.b100-lab-menu summary').click();await expect(page.locator('.b100-menu-items a').first()).toBeVisible();await page.keyboard.press('Escape');await expect(page.locator('.b100-lab-menu')).not.toHaveAttribute('open','');
  }
@@ -97,7 +97,7 @@ test('arithmetic skills fit one practice screen on iPhone, iPad and desktop',asy
  test.setTimeout(120000)
  await page.goto(base+'arithmetic/')
  await expect(page.locator('#answer')).toBeVisible()
- for(const viewport of [{width:320,height:568},{width:375,height:550},{width:390,height:650},{width:430,height:740},{width:844,height:390},{width:768,height:1024},{width:1280,height:720}]){
+ for(const viewport of [{width:320,height:568},{width:375,height:550},{width:390,height:650},{width:430,height:740},{width:844,height:390},{width:667,height:375},{width:768,height:1024},{width:1280,height:720}]){
   await page.setViewportSize(viewport)
   for(let i=0;i<19;i++){
    await page.selectOption('#skill',String(i))
